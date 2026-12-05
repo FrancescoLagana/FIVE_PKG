@@ -1,0 +1,1427 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="fr" xml:lang="fr"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.10.20">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="Documentation interne">
+
+<title>Guide pratique de Git</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="Git_files/libs/clipboard/clipboard.min.js"></script>
+<script src="Git_files/libs/quarto-html/quarto.js" type="module"></script>
+<script src="Git_files/libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="Git_files/libs/quarto-html/popper.min.js"></script>
+<script src="Git_files/libs/quarto-html/tippy.umd.min.js"></script>
+<script src="Git_files/libs/quarto-html/anchor.min.js"></script>
+<link href="Git_files/libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="Git_files/libs/quarto-html/quarto-syntax-highlighting-17888a1159294d3eb470f19f6f52f5a5.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="Git_files/libs/bootstrap/bootstrap.min.js"></script>
+<link href="Git_files/libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="Git_files/libs/bootstrap/bootstrap-9796be37b2396decd55aa489daf68ba3.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+
+
+<link rel="stylesheet" href="styles.css">
+</head>
+
+<body class="quarto-light">
+
+<div id="quarto-content" class="page-columns page-rows-contents page-layout-article">
+<div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+  <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table des matières</h2>
+   
+  <ul>
+  <li><a href="#introduction-à-git" id="toc-introduction-à-git" class="nav-link active" data-scroll-target="#introduction-à-git">1. Introduction à Git</a>
+  <ul class="collapse">
+  <li><a href="#architecture-générale" id="toc-architecture-générale" class="nav-link" data-scroll-target="#architecture-générale">1.1. Architecture générale</a></li>
+  <li><a href="#les-trois-zones-de-travail" id="toc-les-trois-zones-de-travail" class="nav-link" data-scroll-target="#les-trois-zones-de-travail">1.2. Les trois zones de travail</a></li>
+  </ul></li>
+  <li><a href="#installation-et-configuration-initiale" id="toc-installation-et-configuration-initiale" class="nav-link" data-scroll-target="#installation-et-configuration-initiale">2. Installation et configuration initiale</a>
+  <ul class="collapse">
+  <li><a href="#installer-git" id="toc-installer-git" class="nav-link" data-scroll-target="#installer-git">2.1. Installer Git</a></li>
+  <li><a href="#configurer-son-identité" id="toc-configurer-son-identité" class="nav-link" data-scroll-target="#configurer-son-identité">2.2. Configurer son identité</a></li>
+  <li><a href="#configurer-léditeur" id="toc-configurer-léditeur" class="nav-link" data-scroll-target="#configurer-léditeur">2.3. Configurer l’éditeur</a></li>
+  </ul></li>
+  <li><a href="#créer-ou-récupérer-un-projet" id="toc-créer-ou-récupérer-un-projet" class="nav-link" data-scroll-target="#créer-ou-récupérer-un-projet">3. Créer ou récupérer un projet</a>
+  <ul class="collapse">
+  <li><a href="#créer-un-nouveau-repository" id="toc-créer-un-nouveau-repository" class="nav-link" data-scroll-target="#créer-un-nouveau-repository">3.1. Créer un nouveau repository</a></li>
+  <li><a href="#récupérer-un-projet-existant" id="toc-récupérer-un-projet-existant" class="nav-link" data-scroll-target="#récupérer-un-projet-existant">3.2. Récupérer un projet existant</a></li>
+  <li><a href="#relier-un-repository-local-à-github" id="toc-relier-un-repository-local-à-github" class="nav-link" data-scroll-target="#relier-un-repository-local-à-github">3.3. Relier un repository local à GitHub</a></li>
+  </ul></li>
+  <li><a href="#les-principales-commandes-git" id="toc-les-principales-commandes-git" class="nav-link" data-scroll-target="#les-principales-commandes-git">4. Les principales commandes Git</a>
+  <ul class="collapse">
+  <li><a href="#vérifier-létat-du-projet" id="toc-vérifier-létat-du-projet" class="nav-link" data-scroll-target="#vérifier-létat-du-projet">4.1. Vérifier l’état du projet</a></li>
+  <li><a href="#ajouter-des-fichiers-à-la-staging-area" id="toc-ajouter-des-fichiers-à-la-staging-area" class="nav-link" data-scroll-target="#ajouter-des-fichiers-à-la-staging-area">4.2. Ajouter des fichiers à la staging area</a></li>
+  <li><a href="#enregistrer-les-modifications" id="toc-enregistrer-les-modifications" class="nav-link" data-scroll-target="#enregistrer-les-modifications">4.3. Enregistrer les modifications</a></li>
+  <li><a href="#envoyer-les-modifications-vers-github" id="toc-envoyer-les-modifications-vers-github" class="nav-link" data-scroll-target="#envoyer-les-modifications-vers-github">4.4. Envoyer les modifications vers GitHub</a></li>
+  <li><a href="#récupérer-les-modifications-des-collègues" id="toc-récupérer-les-modifications-des-collègues" class="nav-link" data-scroll-target="#récupérer-les-modifications-des-collègues">4.5. Récupérer les modifications des collègues</a></li>
+  <li><a href="#consulter-lhistorique" id="toc-consulter-lhistorique" class="nav-link" data-scroll-target="#consulter-lhistorique">4.6. Consulter l’historique</a></li>
+  <li><a href="#comparer-les-modifications" id="toc-comparer-les-modifications" class="nav-link" data-scroll-target="#comparer-les-modifications">4.7. Comparer les modifications</a></li>
+  </ul></li>
+  <li><a href="#les-branches-branches" id="toc-les-branches-branches" class="nav-link" data-scroll-target="#les-branches-branches">5. Les branches (branches)</a>
+  <ul class="collapse">
+  <li><a href="#afficher-les-branches" id="toc-afficher-les-branches" class="nav-link" data-scroll-target="#afficher-les-branches">5.1. Afficher les branches</a></li>
+  <li><a href="#créer-une-branche" id="toc-créer-une-branche" class="nav-link" data-scroll-target="#créer-une-branche">5.2. Créer une branche</a></li>
+  <li><a href="#changer-de-branche" id="toc-changer-de-branche" class="nav-link" data-scroll-target="#changer-de-branche">5.3. Changer de branche</a></li>
+  <li><a href="#fusionner-une-branche" id="toc-fusionner-une-branche" class="nav-link" data-scroll-target="#fusionner-une-branche">5.4. Fusionner une branche</a></li>
+  <li><a href="#supprimer-une-branche" id="toc-supprimer-une-branche" class="nav-link" data-scroll-target="#supprimer-une-branche">5.5. Supprimer une branche</a></li>
+  </ul></li>
+  <li><a href="#travailler-à-deux-sur-un-même-projet" id="toc-travailler-à-deux-sur-un-même-projet" class="nav-link" data-scroll-target="#travailler-à-deux-sur-un-même-projet">6. Travailler à deux sur un même projet</a></li>
+  <li><a href="#scénario-1-deux-personnes-travaillent-sur-deux-programmes-différents" id="toc-scénario-1-deux-personnes-travaillent-sur-deux-programmes-différents" class="nav-link" data-scroll-target="#scénario-1-deux-personnes-travaillent-sur-deux-programmes-différents">7. Scénario 1 : deux personnes travaillent sur deux programmes différents</a>
+  <ul class="collapse">
+  <li><a href="#début-de-journée" id="toc-début-de-journée" class="nav-link" data-scroll-target="#début-de-journée">7.1. Début de journée</a></li>
+  <li><a href="#travail-de-la-personne-a" id="toc-travail-de-la-personne-a" class="nav-link" data-scroll-target="#travail-de-la-personne-a">7.2. Travail de la personne A</a></li>
+  <li><a href="#travail-de-la-personne-b" id="toc-travail-de-la-personne-b" class="nav-link" data-scroll-target="#travail-de-la-personne-b">7.3. Travail de la personne B</a>
+  <ul class="collapse">
+  <li><a href="#attention-que-se-passe-t-il-si-les-deux-personnes-font-un-push" id="toc-attention-que-se-passe-t-il-si-les-deux-personnes-font-un-push" class="nav-link" data-scroll-target="#attention-que-se-passe-t-il-si-les-deux-personnes-font-un-push">Attention : que se passe-t-il si les deux personnes font un push ?</a></li>
+  </ul></li>
+  <li><a href="#fin-de-journée" id="toc-fin-de-journée" class="nav-link" data-scroll-target="#fin-de-journée">7.4. Fin de journée</a></li>
+  </ul></li>
+  <li><a href="#scénario-2-deux-personnes-travaillent-sur-le-même-programme" id="toc-scénario-2-deux-personnes-travaillent-sur-le-même-programme" class="nav-link" data-scroll-target="#scénario-2-deux-personnes-travaillent-sur-le-même-programme">8. Scénario 2 : deux personnes travaillent sur le même programme</a>
+  <ul class="collapse">
+  <li><a href="#le-problème-potentiel" id="toc-le-problème-potentiel" class="nav-link" data-scroll-target="#le-problème-potentiel">8.1. Le problème potentiel</a></li>
+  <li><a href="#cas-1-modifications-dans-des-parties-différentes-du-fichier" id="toc-cas-1-modifications-dans-des-parties-différentes-du-fichier" class="nav-link" data-scroll-target="#cas-1-modifications-dans-des-parties-différentes-du-fichier">8.2. Cas 1 : modifications dans des parties différentes du fichier</a></li>
+  <li><a href="#cas-2-modifications-sur-les-mêmes-lignes" id="toc-cas-2-modifications-sur-les-mêmes-lignes" class="nav-link" data-scroll-target="#cas-2-modifications-sur-les-mêmes-lignes">8.3. Cas 2 : modifications sur les mêmes lignes</a></li>
+  </ul></li>
+  <li><a href="#une-méthode-de-travail-recommandée-les-branches-individuelles" id="toc-une-méthode-de-travail-recommandée-les-branches-individuelles" class="nav-link" data-scroll-target="#une-méthode-de-travail-recommandée-les-branches-individuelles">9. Une méthode de travail recommandée : les branches individuelles</a>
+  <ul class="collapse">
+  <li><a href="#la-personne-a" id="toc-la-personne-a" class="nav-link" data-scroll-target="#la-personne-a">9.1. La personne A</a></li>
+  <li><a href="#la-personne-b" id="toc-la-personne-b" class="nav-link" data-scroll-target="#la-personne-b">9.2. La personne B</a></li>
+  <li><a href="#intégrer-les-développements" id="toc-intégrer-les-développements" class="nav-link" data-scroll-target="#intégrer-les-développements">9.3. Intégrer les développements</a></li>
+  </ul></li>
+  <li><a href="#exemple-concret-organisation-dune-journée-de-travail-à-deux" id="toc-exemple-concret-organisation-dune-journée-de-travail-à-deux" class="nav-link" data-scroll-target="#exemple-concret-organisation-dune-journée-de-travail-à-deux">10. Exemple concret : organisation d’une journée de travail à deux</a>
+  <ul class="collapse">
+  <li><a href="#h30-début-de-journée" id="toc-h30-début-de-journée" class="nav-link" data-scroll-target="#h30-début-de-journée">08h30 – Début de journée</a></li>
+  <li><a href="#h00-développement" id="toc-h00-développement" class="nav-link" data-scroll-target="#h00-développement">09h00 – Développement</a></li>
+  <li><a href="#h00-premier-enregistrement" id="toc-h00-premier-enregistrement" class="nav-link" data-scroll-target="#h00-premier-enregistrement">11h00 – Premier enregistrement</a></li>
+  <li><a href="#h00-synchronisation" id="toc-h00-synchronisation" class="nav-link" data-scroll-target="#h00-synchronisation">14h00 – Synchronisation</a></li>
+  <li><a href="#h00-contrôle-final" id="toc-h00-contrôle-final" class="nav-link" data-scroll-target="#h00-contrôle-final">16h00 – Contrôle final</a></li>
+  <li><a href="#h30-fin-de-journée" id="toc-h30-fin-de-journée" class="nav-link" data-scroll-target="#h30-fin-de-journée">16h30 – Fin de journée</a></li>
+  </ul></li>
+  <li><a href="#annuler-ou-corriger-des-modifications" id="toc-annuler-ou-corriger-des-modifications" class="nav-link" data-scroll-target="#annuler-ou-corriger-des-modifications">11. Annuler ou corriger des modifications</a>
+  <ul class="collapse">
+  <li><a href="#annuler-les-modifications-non-enregistrées" id="toc-annuler-les-modifications-non-enregistrées" class="nav-link" data-scroll-target="#annuler-les-modifications-non-enregistrées">11.1. Annuler les modifications non enregistrées</a></li>
+  <li><a href="#retirer-un-fichier-de-la-staging-area" id="toc-retirer-un-fichier-de-la-staging-area" class="nav-link" data-scroll-target="#retirer-un-fichier-de-la-staging-area">11.2. Retirer un fichier de la staging area</a></li>
+  <li><a href="#annuler-un-commit-déjà-envoyé" id="toc-annuler-un-commit-déjà-envoyé" class="nav-link" data-scroll-target="#annuler-un-commit-déjà-envoyé">11.3. Annuler un commit déjà envoyé</a></li>
+  <li><a href="#afficher-lidentifiant-dun-commit" id="toc-afficher-lidentifiant-dun-commit" class="nav-link" data-scroll-target="#afficher-lidentifiant-dun-commit">11.4. Afficher l’identifiant d’un commit</a></li>
+  </ul></li>
+  <li><a href="#le-fichier-.gitignore" id="toc-le-fichier-.gitignore" class="nav-link" data-scroll-target="#le-fichier-.gitignore">12. Le fichier .gitignore</a></li>
+  <li><a href="#les-commandes-essentielles-aide-mémoire" id="toc-les-commandes-essentielles-aide-mémoire" class="nav-link" data-scroll-target="#les-commandes-essentielles-aide-mémoire">13. Les commandes essentielles : aide-mémoire</a></li>
+  <li><a href="#bonnes-pratiques-pour-une-équipe-de-développement-r" id="toc-bonnes-pratiques-pour-une-équipe-de-développement-r" class="nav-link" data-scroll-target="#bonnes-pratiques-pour-une-équipe-de-développement-r">14. Bonnes pratiques pour une équipe de développement R</a>
+  <ul class="collapse">
+  <li><a href="#règles-de-collaboration" id="toc-règles-de-collaboration" class="nav-link" data-scroll-target="#règles-de-collaboration">14.1. Règles de collaboration</a></li>
+  <li><a href="#fréquence-recommandée" id="toc-fréquence-recommandée" class="nav-link" data-scroll-target="#fréquence-recommandée">14.2. Fréquence recommandée</a></li>
+  </ul></li>
+  <li><a href="#workflow-minimal-à-mémoriser" id="toc-workflow-minimal-à-mémoriser" class="nav-link" data-scroll-target="#workflow-minimal-à-mémoriser">15. Workflow minimal à mémoriser</a></li>
+  <li><a href="#conclusion-quelle-organisation-choisir" id="toc-conclusion-quelle-organisation-choisir" class="nav-link" data-scroll-target="#conclusion-quelle-organisation-choisir">16. Conclusion : quelle organisation choisir ?</a></li>
+  </ul>
+</nav>
+</div>
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">Guide pratique de Git</h1>
+<p class="subtitle lead">Gestion de versions et travail collaboratif sur un projet R</p>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    <div>
+    <div class="quarto-title-meta-heading">Auteur·rice</div>
+    <div class="quarto-title-meta-contents">
+             <p>Documentation interne </p>
+          </div>
+  </div>
+    
+    <div>
+    <div class="quarto-title-meta-heading">Date de publication</div>
+    <div class="quarto-title-meta-contents">
+      <p class="date">13 novembre 2026</p>
+    </div>
+  </div>
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="introduction-à-git" class="level1">
+<h1>1. Introduction à Git</h1>
+<p>Git est un système de gestion de versions (<em>Version Control System</em>). Il permet de suivre les modifications apportées aux fichiers d’un projet, de revenir à des versions antérieures et de collaborer avec plusieurs personnes.</p>
+<p>Git fonctionne avec trois éléments principaux :</p>
+<ul>
+<li><strong>Repository local</strong> : copie du projet sur son ordinateur.</li>
+<li><strong>Repository distant</strong> : dépôt centralisé, par exemple sur GitHub ou GitLab.</li>
+<li><strong>Commit</strong> : enregistrement d’un ensemble de modifications.</li>
+</ul>
+<section id="architecture-générale" class="level2">
+<h2 class="anchored" data-anchor-id="architecture-générale">1.1. Architecture générale</h2>
+<pre class="text"><code>       ORDINATEUR A                    ORDINATEUR B
+   +------------------+             +------------------+
+   |                  |             |                  |
+   | Repository local |             | Repository local |
+   |                  |             |                  |
+   +--------+---------+             +---------+--------+
+            |                                 |
+            |             PUSH                |
+            +---------------+-----------------+
+                            |
+                    +-------v-------+
+                    |               |
+                    | GitHub/GitLab |
+                    |               |
+                    +-------+-------+
+                            |
+            +---------------+-----------------+
+            |             PULL                |
+            |                                 |
+   +--------v---------+             +---------v--------+
+   |                  |             |                  |
+   | Repository local |             | Repository local |
+   |                  |             |                  |
+   +------------------+             +------------------+</code></pre>
+<p>Chaque personne travaille sur sa propre copie locale. Les modifications sont ensuite synchronisées avec le dépôt distant.</p>
+</section>
+<section id="les-trois-zones-de-travail" class="level2">
+<h2 class="anchored" data-anchor-id="les-trois-zones-de-travail">1.2. Les trois zones de travail</h2>
+<p>Git distingue trois zones :</p>
+<ol type="1">
+<li><strong>Working directory</strong> : fichiers sur lesquels on travaille.</li>
+<li><strong>Staging area</strong> : modifications sélectionnées pour le prochain commit.</li>
+<li><strong>Repository</strong> : historique des modifications enregistrées.</li>
+</ol>
+<pre class="text"><code>Working directory
+       |
+       | git add
+       v
+Staging area
+       |
+       | git commit
+       v
+Local repository
+       |
+       | git push
+       v
+Remote repository (GitHub)</code></pre>
+</section>
+</section>
+<section id="installation-et-configuration-initiale" class="level1">
+<h1>2. Installation et configuration initiale</h1>
+<section id="installer-git" class="level2">
+<h2 class="anchored" data-anchor-id="installer-git">2.1. Installer Git</h2>
+<p>Sous Windows, télécharger Git :</p>
+<p>https://git-scm.com/downloads</p>
+<p>Sous Debian ou Ubuntu :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> apt update</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> apt install git</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Vérifier l’installation :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> <span class="at">--version</span></span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="configurer-son-identité" class="level2">
+<h2 class="anchored" data-anchor-id="configurer-son-identité">2.2. Configurer son identité</h2>
+<p>Chaque utilisateur doit configurer son identité.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> config <span class="at">--global</span> user.name <span class="st">"Prénom Nom"</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> config <span class="at">--global</span> user.email <span class="st">"prenom.nom@example.com"</span></span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Consulter la configuration :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> config <span class="at">--list</span></span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Ces informations sont associées aux commits réalisés par l’utilisateur.</p>
+</section>
+<section id="configurer-léditeur" class="level2">
+<h2 class="anchored" data-anchor-id="configurer-léditeur">2.3. Configurer l’éditeur</h2>
+<p>Par exemple, pour Visual Studio Code :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> config <span class="at">--global</span> core.editor <span class="st">"code --wait"</span></span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+</section>
+<section id="créer-ou-récupérer-un-projet" class="level1">
+<h1>3. Créer ou récupérer un projet</h1>
+<section id="créer-un-nouveau-repository" class="level2">
+<h2 class="anchored" data-anchor-id="créer-un-nouveau-repository">3.1. Créer un nouveau repository</h2>
+<p>Se positionner dans le répertoire du projet :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> mon_projet</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Initialiser Git :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> init</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Ajouter les fichiers :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> add .</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Créer le premier commit :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> commit <span class="at">-m</span> <span class="st">"Initial commit"</span></span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="récupérer-un-projet-existant" class="level2">
+<h2 class="anchored" data-anchor-id="récupérer-un-projet-existant">3.2. Récupérer un projet existant</h2>
+<p>Si le projet existe déjà sur GitHub :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> clone https://github.com/organisation/mon_projet.git</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Se positionner dans le projet :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> mon_projet</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<p>La commande <code>clone</code> crée une copie locale du repository distant et configure automatiquement le lien avec celui-ci.</p>
+</section>
+<section id="relier-un-repository-local-à-github" class="level2">
+<h2 class="anchored" data-anchor-id="relier-un-repository-local-à-github">3.3. Relier un repository local à GitHub</h2>
+<p>Si le repository local existe déjà :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> remote add origin https://github.com/organisation/mon_projet.git</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Vérifier la connexion :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> remote <span class="at">-v</span></span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Envoyer le projet :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> branch <span class="at">-M</span> main</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> push <span class="at">-u</span> origin main</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+</section>
+<section id="les-principales-commandes-git" class="level1">
+<h1>4. Les principales commandes Git</h1>
+<section id="vérifier-létat-du-projet" class="level2">
+<h2 class="anchored" data-anchor-id="vérifier-létat-du-projet">4.1. Vérifier l’état du projet</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> status</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Affiche : - les fichiers modifiés ; - les nouveaux fichiers ; - les fichiers sélectionnés pour le prochain commit ; - la synchronisation avec le repository distant.</p>
+</section>
+<section id="ajouter-des-fichiers-à-la-staging-area" class="level2">
+<h2 class="anchored" data-anchor-id="ajouter-des-fichiers-à-la-staging-area">4.2. Ajouter des fichiers à la staging area</h2>
+<p>Ajouter un fichier :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> add programme.R</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Ajouter plusieurs fichiers :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> add programme1.R programme2.R</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Ajouter toutes les modifications du répertoire :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> add .</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Ajouter les modifications de fichiers déjà suivis, y compris les suppressions :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> add <span class="at">-u</span></span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="enregistrer-les-modifications" class="level2">
+<h2 class="anchored" data-anchor-id="enregistrer-les-modifications">4.3. Enregistrer les modifications</h2>
+<p>Créer un commit :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> commit <span class="at">-m</span> <span class="st">"Description des modifications"</span></span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Un commit constitue un point de sauvegarde dans l’historique du projet.</p>
+<p>Exemples :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb23"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> commit <span class="at">-m</span> <span class="st">"Ajout du calcul des indicateurs"</span></span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> commit <span class="at">-m</span> <span class="st">"Correction du traitement longitudinal"</span></span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> commit <span class="at">-m</span> <span class="st">"Optimisation de la jointure des données"</span></span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Un commit doit idéalement correspondre à une modification cohérente.</p>
+</section>
+<section id="envoyer-les-modifications-vers-github" class="level2">
+<h2 class="anchored" data-anchor-id="envoyer-les-modifications-vers-github">4.4. Envoyer les modifications vers GitHub</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb24"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> push</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<p>La commande <code>push</code> transmet les commits locaux vers le repository distant.</p>
+</section>
+<section id="récupérer-les-modifications-des-collègues" class="level2">
+<h2 class="anchored" data-anchor-id="récupérer-les-modifications-des-collègues">4.5. Récupérer les modifications des collègues</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb25"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> pull</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Cette commande récupère les modifications distantes et les intègre dans la branche locale.</p>
+<p>Il est recommandé de faire un <code>git pull</code> avant de commencer une nouvelle session de travail.</p>
+</section>
+<section id="consulter-lhistorique" class="level2">
+<h2 class="anchored" data-anchor-id="consulter-lhistorique">4.6. Consulter l’historique</h2>
+<p>Afficher l’historique :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb26"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> log</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Version compacte :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb27"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> log <span class="at">--oneline</span></span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Afficher les branches et les relations entre commits :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb28"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> log <span class="at">--oneline</span> <span class="at">--graph</span> <span class="at">--all</span></span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="comparer-les-modifications" class="level2">
+<h2 class="anchored" data-anchor-id="comparer-les-modifications">4.7. Comparer les modifications</h2>
+<p>Afficher les modifications non encore ajoutées :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb29"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> diff</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Afficher les modifications déjà ajoutées à la staging area :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb30"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> diff <span class="at">--staged</span></span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Comparer deux commits :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb31"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> diff commit1 commit2</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+</section>
+<section id="les-branches-branches" class="level1">
+<h1>5. Les branches (branches)</h1>
+<p>Les branches permettent de travailler sur des développements indépendants sans modifier immédiatement la branche principale.</p>
+<p>La branche principale est généralement appelée <code>main</code>.</p>
+<section id="afficher-les-branches" class="level2">
+<h2 class="anchored" data-anchor-id="afficher-les-branches">5.1. Afficher les branches</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb32"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> branch</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="créer-une-branche" class="level2">
+<h2 class="anchored" data-anchor-id="créer-une-branche">5.2. Créer une branche</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb33"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> branch nouvelle_fonctionnalite</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="changer-de-branche" class="level2">
+<h2 class="anchored" data-anchor-id="changer-de-branche">5.3. Changer de branche</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb34"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> switch nouvelle_fonctionnalite</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Créer et activer une branche en une commande :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb35"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> switch <span class="at">-c</span> nouvelle_fonctionnalite</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="fusionner-une-branche" class="level2">
+<h2 class="anchored" data-anchor-id="fusionner-une-branche">5.4. Fusionner une branche</h2>
+<p>Revenir sur la branche principale :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb36"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> switch main</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Récupérer les dernières modifications :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb37"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> pull</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Fusionner la branche de développement :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb38"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> merge nouvelle_fonctionnalite</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Envoyer le résultat sur GitHub :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb39"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> push</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="supprimer-une-branche" class="level2">
+<h2 class="anchored" data-anchor-id="supprimer-une-branche">5.5. Supprimer une branche</h2>
+<p>Après fusion :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb40"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> branch <span class="at">-d</span> nouvelle_fonctionnalite</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Supprimer une branche distante :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb41"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> push origin <span class="at">--delete</span> nouvelle_fonctionnalite</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+</section>
+<section id="travailler-à-deux-sur-un-même-projet" class="level1">
+<h1>6. Travailler à deux sur un même projet</h1>
+<p>Imaginons un projet R organisé de la manière suivante :</p>
+<pre class="text"><code>mon_projet/
+│
+├── README.md
+├── mon_projet.Rproj
+│
+├── R/
+│   ├── import_donnees.R
+│   ├── traitement.R
+│   ├── indicateurs.R
+│   └── fonctions.R
+│
+├── data/
+│
+├── output/
+│
+└── documentation/
+    └── rapport.qmd</code></pre>
+<p>Deux personnes travaillent sur le projet :</p>
+<ul>
+<li>Personne A : responsable de l’importation et de la préparation des données.</li>
+<li>Personne B : responsable des indicateurs et des analyses.</li>
+</ul>
+<p>Le repository GitHub est le point central de synchronisation.</p>
+</section>
+<section id="scénario-1-deux-personnes-travaillent-sur-deux-programmes-différents" class="level1">
+<h1>7. Scénario 1 : deux personnes travaillent sur deux programmes différents</h1>
+<p>Dans ce scénario, chaque personne travaille sur un fichier distinct.</p>
+<p>Par exemple :</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Personne A</th>
+<th>Personne B</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>import_donnees.R</td>
+<td>indicateurs.R</td>
+</tr>
+<tr class="even">
+<td>traitement.R</td>
+<td>rapport.qmd</td>
+</tr>
+</tbody>
+</table>
+<p>Les deux personnes peuvent travailler simultanément.</p>
+<section id="début-de-journée" class="level2">
+<h2 class="anchored" data-anchor-id="début-de-journée">7.1. Début de journée</h2>
+<p>Les deux personnes commencent par récupérer les dernières modifications :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb43"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> switch main</span>
+<span id="cb43-2"><a href="#cb43-2" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> pull</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Elles disposent ainsi de la version actualisée du projet.</p>
+</section>
+<section id="travail-de-la-personne-a" class="level2">
+<h2 class="anchored" data-anchor-id="travail-de-la-personne-a">7.2. Travail de la personne A</h2>
+<p>La personne A modifie :</p>
+<pre class="text"><code>R/import_donnees.R
+R/traitement.R</code></pre>
+<p>Elle vérifie les modifications :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb45"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> status</span>
+<span id="cb45-2"><a href="#cb45-2" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> diff</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Elle sélectionne les fichiers :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb46"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb46-1"><a href="#cb46-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> add R/import_donnees.R R/traitement.R</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Elle crée un commit :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb47"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> commit <span class="at">-m</span> <span class="st">"Amélioration de l'importation et du traitement"</span></span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Puis elle envoie ses modifications :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb48"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb48-1"><a href="#cb48-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> push</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="travail-de-la-personne-b" class="level2">
+<h2 class="anchored" data-anchor-id="travail-de-la-personne-b">7.3. Travail de la personne B</h2>
+<p>Pendant ce temps, la personne B modifie :</p>
+<pre class="text"><code>R/indicateurs.R
+documentation/rapport.qmd</code></pre>
+<p>Elle peut travailler sans être perturbée par les modifications locales de la personne A.</p>
+<p>Elle prépare son commit :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb50"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb50-1"><a href="#cb50-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> add R/indicateurs.R documentation/rapport.qmd</span>
+<span id="cb50-2"><a href="#cb50-2" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> commit <span class="at">-m</span> <span class="st">"Ajout des nouveaux indicateurs"</span></span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<section id="attention-que-se-passe-t-il-si-les-deux-personnes-font-un-push" class="level3">
+<h3 class="anchored" data-anchor-id="attention-que-se-passe-t-il-si-les-deux-personnes-font-un-push">Attention : que se passe-t-il si les deux personnes font un push ?</h3>
+<p>Si la personne A envoie ses modifications avant la personne B, le repository distant contient déjà les commits de A.</p>
+<p>Lorsque B tente d’envoyer ses modifications :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb51"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb51-1"><a href="#cb51-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> push</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Git peut refuser le push parce que le repository distant contient des commits que B ne possède pas encore.</p>
+<p>La personne B doit alors récupérer les modifications :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb52"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb52-1"><a href="#cb52-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> pull <span class="at">--rebase</span></span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Puis envoyer ses propres commits :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb53"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb53-1"><a href="#cb53-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> push</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Le <code>rebase</code> repositionne les commits locaux de B après les commits récupérés depuis le repository distant.</p>
+</section>
+</section>
+<section id="fin-de-journée" class="level2">
+<h2 class="anchored" data-anchor-id="fin-de-journée">7.4. Fin de journée</h2>
+<p>Les deux personnes ont envoyé leurs modifications.</p>
+<p>Le repository distant contient :</p>
+<pre class="text"><code>GitHub
+│
+├── import_donnees.R       &lt;- Modifié par A
+├── traitement.R           &lt;- Modifié par A
+├── indicateurs.R          &lt;- Modifié par B
+└── rapport.qmd            &lt;- Modifié par B</code></pre>
+<p>La prochaine personne qui commence son travail doit exécuter :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb55"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb55-1"><a href="#cb55-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> pull</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Elle récupère ainsi les modifications de son collègue.</p>
+<p><strong>Conclusion :</strong> lorsque les personnes travaillent sur des fichiers différents, les conflits sont relativement rares. Le principal risque concerne les modifications simultanées de fichiers communs, comme les fichiers de configuration ou de documentation.</p>
+</section>
+</section>
+<section id="scénario-2-deux-personnes-travaillent-sur-le-même-programme" class="level1">
+<h1>8. Scénario 2 : deux personnes travaillent sur le même programme</h1>
+<p>Dans ce scénario, les deux personnes doivent modifier :</p>
+<pre class="text"><code>R/traitement.R</code></pre>
+<p>Par exemple :</p>
+<ul>
+<li>Personne A : modifie la fonction d’importation.</li>
+<li>Personne B : modifie la fonction de préparation des données.</li>
+</ul>
+<p>Même si elles modifient des parties différentes du programme, elles travaillent sur le même fichier.</p>
+<section id="le-problème-potentiel" class="level2">
+<h2 class="anchored" data-anchor-id="le-problème-potentiel">8.1. Le problème potentiel</h2>
+<p>La personne A et la personne B ont récupéré la même version initiale :</p>
+<pre class="text"><code>traitement.R (version initiale)</code></pre>
+<p>Elles travaillent ensuite indépendamment.</p>
+<pre class="text"><code>Personne A                     Personne B
+    |                              |
+    v                              v
+Modifie fonction A             Modifie fonction B
+    |                              |
+    v                              v
+Commit A                       Commit B
+    |                              |
+    v                              v
+Push                           Push</code></pre>
+<p>Si A envoie ses modifications en premier, B ne peut pas nécessairement envoyer directement les siennes.</p>
+<p>B doit d’abord intégrer les changements de A.</p>
+</section>
+<section id="cas-1-modifications-dans-des-parties-différentes-du-fichier" class="level2">
+<h2 class="anchored" data-anchor-id="cas-1-modifications-dans-des-parties-différentes-du-fichier">8.2. Cas 1 : modifications dans des parties différentes du fichier</h2>
+<p>Git peut fusionner automatiquement les modifications.</p>
+<p>Personne B exécute :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb59"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb59-1"><a href="#cb59-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> pull <span class="at">--rebase</span></span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Si Git détecte que les modifications concernent des lignes différentes, il peut intégrer les deux changements automatiquement.</p>
+<p>Ensuite :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb60"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb60-1"><a href="#cb60-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> push</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Le fichier final contient les modifications des deux personnes.</p>
+</section>
+<section id="cas-2-modifications-sur-les-mêmes-lignes" class="level2">
+<h2 class="anchored" data-anchor-id="cas-2-modifications-sur-les-mêmes-lignes">8.3. Cas 2 : modifications sur les mêmes lignes</h2>
+<p>Si les deux personnes modifient les mêmes lignes, Git peut détecter un conflit.</p>
+<p>Exemple :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb61"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb61-1"><a href="#cb61-1" aria-hidden="true" tabindex="-1"></a><span class="sc">&lt;</span><span class="er">&lt;&lt;&lt;&lt;&lt;&lt;</span> HEAD</span>
+<span id="cb61-2"><a href="#cb61-2" aria-hidden="true" tabindex="-1"></a>resultat <span class="ot">&lt;-</span> data.table<span class="sc">::</span><span class="fu">merge</span>(x, y, <span class="at">by =</span> <span class="st">"id"</span>)</span>
+<span id="cb61-3"><a href="#cb61-3" aria-hidden="true" tabindex="-1"></a><span class="sc">==</span><span class="er">=====</span></span>
+<span id="cb61-4"><a href="#cb61-4" aria-hidden="true" tabindex="-1"></a>resultat <span class="ot">&lt;-</span> dplyr<span class="sc">::</span><span class="fu">left_join</span>(x, y, <span class="at">by =</span> <span class="st">"id"</span>)</span>
+<span id="cb61-5"><a href="#cb61-5" aria-hidden="true" tabindex="-1"></a><span class="sc">&gt;</span><span class="er">&gt;&gt;&gt;&gt;&gt;&gt;</span> commit_B</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Les marqueurs indiquent les deux versions concurrentes :</p>
+<ul>
+<li><code>HEAD</code> : version actuellement présente dans la branche sur laquelle Git rejoue les commits.</li>
+<li><code>commit_B</code> : modification apportée par le commit en cours de réapplication.</li>
+</ul>
+<p>Il faut choisir la version correcte ou combiner les deux solutions.</p>
+<p>Par exemple :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb62"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb62-1"><a href="#cb62-1" aria-hidden="true" tabindex="-1"></a>resultat <span class="ot">&lt;-</span> data.table<span class="sc">::</span><span class="fu">merge</span>(x, y, <span class="at">by =</span> <span class="st">"id"</span>)</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Après avoir corrigé le fichier :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb63"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb63-1"><a href="#cb63-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> add R/traitement.R</span>
+<span id="cb63-2"><a href="#cb63-2" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> rebase <span class="at">--continue</span></span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Si d’autres conflits apparaissent, il faut les résoudre de la même manière.</p>
+<p>Enfin :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb64"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb64-1"><a href="#cb64-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> push</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Pour abandonner un rebase en cours :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb65"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb65-1"><a href="#cb65-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> rebase <span class="at">--abort</span></span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<p><strong>Important :</strong> ne jamais supprimer aveuglément les marqueurs de conflit. Il faut vérifier que le programme conserve bien la logique des deux développements.</p>
+</section>
+</section>
+<section id="une-méthode-de-travail-recommandée-les-branches-individuelles" class="level1">
+<h1>9. Une méthode de travail recommandée : les branches individuelles</h1>
+<p>Pour limiter les risques, il est recommandé que chaque personne travaille sur sa propre branche.</p>
+<p>Exemple :</p>
+<pre class="text"><code>                 main
+                  |
+          +-------+-------+
+          |               |
+          v               v
+      branche_A       branche_B
+          |               |
+      travail A       travail B
+          |               |
+          v               v
+        merge           merge
+          |               |
+          +-------+-------+
+                  |
+                  v
+                 main</code></pre>
+<section id="la-personne-a" class="level2">
+<h2 class="anchored" data-anchor-id="la-personne-a">9.1. La personne A</h2>
+<p>Créer sa branche :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb67"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb67-1"><a href="#cb67-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> switch main</span>
+<span id="cb67-2"><a href="#cb67-2" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> pull</span>
+<span id="cb67-3"><a href="#cb67-3" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> switch <span class="at">-c</span> developpement_A</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Travailler et enregistrer ses modifications :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb68"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb68-1"><a href="#cb68-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> add .</span>
+<span id="cb68-2"><a href="#cb68-2" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> commit <span class="at">-m</span> <span class="st">"Développement fonction A"</span></span>
+<span id="cb68-3"><a href="#cb68-3" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> push <span class="at">-u</span> origin developpement_A</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="la-personne-b" class="level2">
+<h2 class="anchored" data-anchor-id="la-personne-b">9.2. La personne B</h2>
+<p>Créer sa propre branche :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb69"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb69-1"><a href="#cb69-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> switch main</span>
+<span id="cb69-2"><a href="#cb69-2" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> pull</span>
+<span id="cb69-3"><a href="#cb69-3" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> switch <span class="at">-c</span> developpement_B</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Travailler et enregistrer ses modifications :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb70"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb70-1"><a href="#cb70-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> add .</span>
+<span id="cb70-2"><a href="#cb70-2" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> commit <span class="at">-m</span> <span class="st">"Développement fonction B"</span></span>
+<span id="cb70-3"><a href="#cb70-3" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> push <span class="at">-u</span> origin developpement_B</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="intégrer-les-développements" class="level2">
+<h2 class="anchored" data-anchor-id="intégrer-les-développements">9.3. Intégrer les développements</h2>
+<p>Une fois le travail terminé, les modifications sont intégrées dans <code>main</code>.</p>
+<p>La méthode recommandée sur GitHub est de créer une <em>Pull Request</em>.</p>
+<p>Une Pull Request permet :</p>
+<ul>
+<li>de visualiser les modifications ;</li>
+<li>de comparer les fichiers ;</li>
+<li>de discuter des changements ;</li>
+<li>de vérifier le code ;</li>
+<li>d’intégrer les modifications dans <code>main</code>.</li>
+</ul>
+<p>Après validation et fusion :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb71"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb71-1"><a href="#cb71-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> switch main</span>
+<span id="cb71-2"><a href="#cb71-2" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> pull</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<p>La branche principale contient maintenant les deux développements.</p>
+</section>
+</section>
+<section id="exemple-concret-organisation-dune-journée-de-travail-à-deux" class="level1">
+<h1>10. Exemple concret : organisation d’une journée de travail à deux</h1>
+<p>Voici une organisation pratique pour deux personnes travaillant sur un projet d’analyse longitudinale en R.</p>
+<section id="h30-début-de-journée" class="level2">
+<h2 class="anchored" data-anchor-id="h30-début-de-journée">08h30 – Début de journée</h2>
+<p>Les deux personnes synchronisent leur repository :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb72"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb72-1"><a href="#cb72-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> switch main</span>
+<span id="cb72-2"><a href="#cb72-2" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> pull</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Elles vérifient que leur environnement local est à jour.</p>
+</section>
+<section id="h00-développement" class="level2">
+<h2 class="anchored" data-anchor-id="h00-développement">09h00 – Développement</h2>
+<p>Personne A travaille sur :</p>
+<pre class="text"><code>R/01_import_s3.R
+R/02_preparation.R</code></pre>
+<p>Personne B travaille sur :</p>
+<pre class="text"><code>R/03_analyse_longitudinale.R
+R/04_indicateurs.R</code></pre>
+<p>Chaque personne travaille localement.</p>
+</section>
+<section id="h00-premier-enregistrement" class="level2">
+<h2 class="anchored" data-anchor-id="h00-premier-enregistrement">11h00 – Premier enregistrement</h2>
+<p>Personne A :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb75"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb75-1"><a href="#cb75-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> add R/01_import_s3.R R/02_preparation.R</span>
+<span id="cb75-2"><a href="#cb75-2" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> commit <span class="at">-m</span> <span class="st">"Optimisation import S3 et préparation"</span></span>
+<span id="cb75-3"><a href="#cb75-3" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> push</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Personne B :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb76"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb76-1"><a href="#cb76-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> add R/03_analyse_longitudinale.R</span>
+<span id="cb76-2"><a href="#cb76-2" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> commit <span class="at">-m</span> <span class="st">"Ajout des fonctions longitudinales"</span></span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<p>B peut continuer à travailler sans envoyer immédiatement son commit.</p>
+</section>
+<section id="h00-synchronisation" class="level2">
+<h2 class="anchored" data-anchor-id="h00-synchronisation">14h00 – Synchronisation</h2>
+<p>Personne B récupère les modifications de A :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb77"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb77-1"><a href="#cb77-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> pull <span class="at">--rebase</span></span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Puis envoie ses modifications :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb78"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb78-1"><a href="#cb78-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> push</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="h00-contrôle-final" class="level2">
+<h2 class="anchored" data-anchor-id="h00-contrôle-final">16h00 – Contrôle final</h2>
+<p>Les deux personnes récupèrent la dernière version :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb79"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb79-1"><a href="#cb79-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> switch main</span>
+<span id="cb79-2"><a href="#cb79-2" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> pull</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Elles vérifient le fonctionnement global du projet.</p>
+<p>Si le développement est réalisé sur des branches individuelles, cette dernière étape se fait après intégration des Pull Requests.</p>
+</section>
+<section id="h30-fin-de-journée" class="level2">
+<h2 class="anchored" data-anchor-id="h30-fin-de-journée">16h30 – Fin de journée</h2>
+<p>Chaque personne vérifie :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb80"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb80-1"><a href="#cb80-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> status</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<p>L’objectif est de terminer avec un répertoire propre et sans modifications non enregistrées.</p>
+</section>
+</section>
+<section id="annuler-ou-corriger-des-modifications" class="level1">
+<h1>11. Annuler ou corriger des modifications</h1>
+<p>Git permet de revenir en arrière, mais il faut distinguer plusieurs situations.</p>
+<section id="annuler-les-modifications-non-enregistrées" class="level2">
+<h2 class="anchored" data-anchor-id="annuler-les-modifications-non-enregistrées">11.1. Annuler les modifications non enregistrées</h2>
+<p>Pour annuler les modifications d’un fichier :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb81"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb81-1"><a href="#cb81-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> restore programme.R</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Attention : les modifications locales de ce fichier seront perdues.</p>
+</section>
+<section id="retirer-un-fichier-de-la-staging-area" class="level2">
+<h2 class="anchored" data-anchor-id="retirer-un-fichier-de-la-staging-area">11.2. Retirer un fichier de la staging area</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb82"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb82-1"><a href="#cb82-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> restore <span class="at">--staged</span> programme.R</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Le fichier reste modifié dans le répertoire de travail, mais n’est plus sélectionné pour le commit.</p>
+</section>
+<section id="annuler-un-commit-déjà-envoyé" class="level2">
+<h2 class="anchored" data-anchor-id="annuler-un-commit-déjà-envoyé">11.3. Annuler un commit déjà envoyé</h2>
+<p>La commande recommandée pour annuler un commit partagé est :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb83"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb83-1"><a href="#cb83-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> revert identifiant_du_commit</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Git crée un nouveau commit qui inverse les modifications du commit ciblé.</p>
+<p>Cette méthode conserve l’historique et évite de réécrire l’historique partagé.</p>
+</section>
+<section id="afficher-lidentifiant-dun-commit" class="level2">
+<h2 class="anchored" data-anchor-id="afficher-lidentifiant-dun-commit">11.4. Afficher l’identifiant d’un commit</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb84"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb84-1"><a href="#cb84-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> log <span class="at">--oneline</span></span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Exemple :</p>
+<pre class="text"><code>a3f4c21 Ajout des indicateurs
+b7e2d10 Correction du traitement
+c9a1f30 Initial commit</code></pre>
+<p>Pour annuler le deuxième commit :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb86"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb86-1"><a href="#cb86-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> revert b7e2d10</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+</section>
+<section id="le-fichier-.gitignore" class="level1">
+<h1>12. Le fichier .gitignore</h1>
+<p>Certains fichiers ne doivent généralement pas être enregistrés dans Git.</p>
+<p>Dans un projet R, il peut s’agir de :</p>
+<ul>
+<li>données volumineuses ;</li>
+<li>fichiers temporaires ;</li>
+<li>résultats intermédiaires ;</li>
+<li>fichiers contenant des mots de passe ;</li>
+<li>fichiers propres à l’environnement de chaque utilisateur.</li>
+</ul>
+<p>Créer un fichier <code>.gitignore</code> à la racine du projet.</p>
+<p>Exemple :</p>
+<pre class="gitignore"><code># Données
+data/
+*.parquet
+*.csv
+
+# Résultats
+output/
+
+# Fichiers temporaires
+*.tmp
+*.log
+.Rhistory
+.RData
+
+# Fichiers de configuration locaux
+.env
+.Renviron
+
+# Fichiers système
+.DS_Store
+Thumbs.db</code></pre>
+<p>Attention : les règles ci-dessus sont des exemples. Si certains fichiers CSV ou Parquet doivent être versionnés, il ne faut pas les exclure globalement.</p>
+<p><strong>Important :</strong> <code>.gitignore</code> n’enlève pas automatiquement du suivi les fichiers déjà enregistrés dans Git.</p>
+<p>Pour arrêter de suivre un fichier sans le supprimer du disque :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb88"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb88-1"><a href="#cb88-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> rm <span class="at">--cached</span> fichier.csv</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="les-commandes-essentielles-aide-mémoire" class="level1">
+<h1>13. Les commandes essentielles : aide-mémoire</h1>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Commande</th>
+<th>Fonction</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>git init</code></td>
+<td>Initialiser un repository</td>
+</tr>
+<tr class="even">
+<td><code>git clone</code></td>
+<td>Copier un repository distant</td>
+</tr>
+<tr class="odd">
+<td><code>git status</code></td>
+<td>Vérifier l’état du projet</td>
+</tr>
+<tr class="even">
+<td><code>git add .</code></td>
+<td>Ajouter les modifications</td>
+</tr>
+<tr class="odd">
+<td><code>git commit -m "..."</code></td>
+<td>Enregistrer les modifications</td>
+</tr>
+<tr class="even">
+<td><code>git push</code></td>
+<td>Envoyer les commits</td>
+</tr>
+<tr class="odd">
+<td><code>git pull</code></td>
+<td>Récupérer et intégrer les modifications</td>
+</tr>
+<tr class="even">
+<td><code>git pull --rebase</code></td>
+<td>Récupérer les modifications en rejouant les commits locaux</td>
+</tr>
+<tr class="odd">
+<td><code>git fetch</code></td>
+<td>Récupérer les informations distantes sans fusionner</td>
+</tr>
+<tr class="even">
+<td><code>git diff</code></td>
+<td>Comparer les modifications</td>
+</tr>
+<tr class="odd">
+<td><code>git log --oneline</code></td>
+<td>Consulter l’historique</td>
+</tr>
+<tr class="even">
+<td><code>git branch</code></td>
+<td>Afficher les branches</td>
+</tr>
+<tr class="odd">
+<td><code>git switch</code></td>
+<td>Changer de branche</td>
+</tr>
+<tr class="even">
+<td><code>git switch -c</code></td>
+<td>Créer une branche</td>
+</tr>
+<tr class="odd">
+<td><code>git merge</code></td>
+<td>Fusionner une branche</td>
+</tr>
+<tr class="even">
+<td><code>git rebase</code></td>
+<td>Rejouer des commits sur une autre base</td>
+</tr>
+<tr class="odd">
+<td><code>git revert</code></td>
+<td>Annuler un commit par un nouveau commit</td>
+</tr>
+<tr class="even">
+<td><code>git restore</code></td>
+<td>Restaurer un fichier</td>
+</tr>
+<tr class="odd">
+<td><code>git stash</code></td>
+<td>Mettre temporairement des modifications de côté</td>
+</tr>
+<tr class="even">
+<td><code>git remote -v</code></td>
+<td>Afficher les repositories distants</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="bonnes-pratiques-pour-une-équipe-de-développement-r" class="level1">
+<h1>14. Bonnes pratiques pour une équipe de développement R</h1>
+<section id="règles-de-collaboration" class="level2">
+<h2 class="anchored" data-anchor-id="règles-de-collaboration">14.1. Règles de collaboration</h2>
+<ol type="1">
+<li>Toujours faire un <code>git pull</code> avant de commencer une session de travail.</li>
+<li>Faire des commits réguliers.</li>
+<li>Utiliser des messages de commit explicites.</li>
+<li>Éviter de modifier simultanément les mêmes fichiers.</li>
+<li>Utiliser des branches individuelles pour les développements importants.</li>
+<li>Vérifier les différences avant chaque commit.</li>
+<li>Ne jamais envoyer de mots de passe ou de clés d’accès dans Git.</li>
+<li>Ne pas versionner les données volumineuses sans stratégie adaptée.</li>
+<li>Tester le programme avant de fusionner les modifications dans <code>main</code>.</li>
+<li>Ne jamais utiliser <code>git push --force</code> sur une branche partagée sans coordination.</li>
+</ol>
+</section>
+<section id="fréquence-recommandée" class="level2">
+<h2 class="anchored" data-anchor-id="fréquence-recommandée">14.2. Fréquence recommandée</h2>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Opération</th>
+<th>Fréquence</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>git pull</code></td>
+<td>Début de session</td>
+</tr>
+<tr class="even">
+<td><code>git status</code></td>
+<td>Régulièrement</td>
+</tr>
+<tr class="odd">
+<td><code>git diff</code></td>
+<td>Avant un commit</td>
+</tr>
+<tr class="even">
+<td><code>git add</code></td>
+<td>Après une modification cohérente</td>
+</tr>
+<tr class="odd">
+<td><code>git commit</code></td>
+<td>Plusieurs fois par journée si nécessaire</td>
+</tr>
+<tr class="even">
+<td><code>git push</code></td>
+<td>Après un ou plusieurs commits cohérents</td>
+</tr>
+<tr class="odd">
+<td><code>git pull</code></td>
+<td>Après les développements des collègues</td>
+</tr>
+</tbody>
+</table>
+</section>
+</section>
+<section id="workflow-minimal-à-mémoriser" class="level1">
+<h1>15. Workflow minimal à mémoriser</h1>
+<p>Pour un travail quotidien sur un projet partagé :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb89"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb89-1"><a href="#cb89-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 1. Récupérer les dernières modifications</span></span>
+<span id="cb89-2"><a href="#cb89-2" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> pull</span>
+<span id="cb89-3"><a href="#cb89-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb89-4"><a href="#cb89-4" aria-hidden="true" tabindex="-1"></a><span class="co"># 2. Travailler sur les fichiers R</span></span>
+<span id="cb89-5"><a href="#cb89-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb89-6"><a href="#cb89-6" aria-hidden="true" tabindex="-1"></a><span class="co"># 3. Vérifier les modifications</span></span>
+<span id="cb89-7"><a href="#cb89-7" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> status</span>
+<span id="cb89-8"><a href="#cb89-8" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> diff</span>
+<span id="cb89-9"><a href="#cb89-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb89-10"><a href="#cb89-10" aria-hidden="true" tabindex="-1"></a><span class="co"># 4. Sélectionner les fichiers</span></span>
+<span id="cb89-11"><a href="#cb89-11" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> add .</span>
+<span id="cb89-12"><a href="#cb89-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb89-13"><a href="#cb89-13" aria-hidden="true" tabindex="-1"></a><span class="co"># 5. Enregistrer les modifications</span></span>
+<span id="cb89-14"><a href="#cb89-14" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> commit <span class="at">-m</span> <span class="st">"Description du travail"</span></span>
+<span id="cb89-15"><a href="#cb89-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb89-16"><a href="#cb89-16" aria-hidden="true" tabindex="-1"></a><span class="co"># 6. Envoyer les modifications</span></span>
+<span id="cb89-17"><a href="#cb89-17" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> push</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Si le push est refusé parce qu’un collègue a envoyé des modifications entre-temps :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb90"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb90-1"><a href="#cb90-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> pull <span class="at">--rebase</span></span>
+<span id="cb90-2"><a href="#cb90-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb90-3"><a href="#cb90-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Résoudre les éventuels conflits</span></span>
+<span id="cb90-4"><a href="#cb90-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb90-5"><a href="#cb90-5" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> push</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<hr>
+</section>
+<section id="conclusion-quelle-organisation-choisir" class="level1">
+<h1>16. Conclusion : quelle organisation choisir ?</h1>
+<p>Pour une équipe de deux personnes travaillant sur un projet R, deux organisations sont possibles.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Situation</th>
+<th>Organisation recommandée</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Deux personnes travaillent sur des fichiers différents</td>
+<td>Même branche <code>main</code>, avec synchronisation régulière</td>
+</tr>
+<tr class="even">
+<td>Deux personnes travaillent sur des fichiers communs</td>
+<td>Branches individuelles</td>
+</tr>
+<tr class="odd">
+<td>Développement important ou expérimental</td>
+<td>Branche individuelle</td>
+</tr>
+<tr class="even">
+<td>Modification simple et non conflictuelle</td>
+<td>Commit direct sur <code>main</code>, si l’équipe l’autorise</td>
+</tr>
+<tr class="odd">
+<td>Code critique ou destiné à la production</td>
+<td>Pull Request et validation</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Recommandation générale :</strong></p>
+<p>Pour un projet R utilisé par plusieurs personnes, je recommande une organisation avec :</p>
+<ul>
+<li>une branche principale <code>main</code>, qui contient le code validé ;</li>
+<li>une branche individuelle par personne ou par développement ;</li>
+<li>des commits réguliers ;</li>
+<li>des Pull Requests pour intégrer les modifications importantes.</li>
+</ul>
+<p>Cette organisation permet de travailler simultanément, de conserver un historique clair et de réduire les risques de conflit.</p>
+<p>Git gère les versions du code et des fichiers du projet. Il ne remplace toutefois pas un système de gestion des données : les fichiers Parquet volumineux, les données S3 et les résultats intermédiaires doivent être gérés séparément.</p>
+</section>
+
+</main>
+<!-- /main column -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copié");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copié");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

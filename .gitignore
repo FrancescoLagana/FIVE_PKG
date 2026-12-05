@@ -43,7 +43,6 @@ rsconnect/
 *.sas7bdat
 *.xls
 *.xlsx
-*.html
 *.pdf
 
 /.quarto/
