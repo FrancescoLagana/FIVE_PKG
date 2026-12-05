@@ -1,0 +1,637 @@
+---
+title: "Arrow package pour S3"
+subtitle: "Interagir avec un éspace S3"
+author: "Documentation interne"
+date: today
+lang: fr
+format:
+  html:
+    css: styles.css
+    toc: true
+    toc-depth: 3
+    number-sections: false
+    code-fold: false
+  docx:
+    toc: true
+    number-sections: true
+editor:
+  markdown:
+    wrap: 115
+---
+
+
+------------------------------------------------------------------------
+
+# 1. Introduction
+
+Les packages **Arrow** et **DuckDB** permettent d'interagir directement avec un espace de stockage S3 depuis R.
+
+Ils ont des fonctions complémentaires :
+
+- **Arrow** : connexion au système de fichiers S3, exploration des répertoires, lecture et écriture de fichiers Parquet.
+
+- **DuckDB** : moteur SQL permettant d'effectuer des traitements directement sur les fichiers stockés dans S3.
+
+- **DBI** : interface R permettant de communiquer avec DuckDB.
+
+L'objectif est de pouvoir travailler sur des données volumineuses sans devoir systématiquement télécharger les fichiers sur le disque local ou charger l'ensemble des données en mémoire.
+
+# 2. Configuration de l'environnement
+
+## 2.1 Packages nécessaires
+
+``` {.r .nonexec}         
+library(arrow)
+library(DBI)
+library(duckdb)
+library(dplyr)
+```
+
+## 2.2 Gestion sécurisée des identifiants S3
+
+Il est préférable de ne jamais inscrire directement les identifiants dans les scripts R.
+
+On utilise des variables d'environnement :
+
+``` {.r .nonexec}         
+Sys.getenv("AWS_ACCESS_KEY_ID")
+Sys.getenv("AWS_SECRET_ACCESS_KEY")
+```
+
+Les variables doivent être configurées au préalable dans l'environnement d'exécution R.
+
+# 3. Connexion à S3 avec Arrow
+
+Arrow fournit une interface directe avec les systèmes de fichiers S3.
+
+## 3.1 Créer une connexion
+
+``` {.r .nonexec}         
+fs <- S3FileSystem$create(
+  access_key = Sys.getenv("AWS_ACCESS_KEY_ID"),
+  secret_key = Sys.getenv("AWS_SECRET_ACCESS_KEY"),
+  region = "eu-central-1"
+)
+```
+
+Pour un fournisseur S3 compatible avec un endpoint spécifique, on peut également utiliser :
+
+``` {.r .nonexec}         
+fs <- S3FileSystem$create(
+  access_key = Sys.getenv("AWS_ACCESS_KEY_ID"),
+  secret_key = Sys.getenv("AWS_SECRET_ACCESS_KEY"),
+  region = "eu-central-1",
+  endpoint_override = "s3.example.com"
+)
+```
+
+L'endpoint est à adapter à l'infrastructure utilisée.
+
+## 3.2 Explorer les répertoires
+
+| Commande                    | Fonction                                |
+|-----------------------------|-----------------------------------------|
+| `fs$ls()`                   | Lister les fichiers et répertoires      |
+| `fs$GetFileInfo()`          | Obtenir les informations d'un fichier   |
+| `fs$GetFileInfoGenerator()` | Parcourir les informations des fichiers |
+| `fs$CreateDir()`            | Créer un répertoire                     |
+| `fs$DeleteDir()`            | Supprimer un répertoire                 |
+| `fs$DeleteFile()`           | Supprimer un fichier                    |
+| `fs$Move()`                 | Déplacer ou renommer un fichier         |
+| `fs$CopyFile()`             | Copier un fichier                       |
+
+Exemples :
+
+``` {.r .nonexec}         
+# Explorer le bucket
+fs$ls("proj")
+
+# Explorer un sous-répertoire
+fs$ls("proj/data")
+
+# Obtenir les informations d'un fichier
+fs$GetFileInfo("proj/data/data.parquet")
+```
+
+## 3.3 Lire un fichier Parquet
+
+``` {.r .nonexec}         
+DT <- read_parquet(
+  "s3://proj/data/data.parquet"
+)
+```
+
+Cette opération charge les données dans R.
+
+## 3.4 Ouvrir un dataset Parquet
+
+``` {.r .nonexec}         
+ds <- open_dataset(
+  "s3://proj/data/",
+  format = "parquet"
+)
+```
+
+`open_dataset()` permet de travailler avec un ensemble de fichiers Parquet sans charger immédiatement toutes les données en mémoire.
+
+Examiner la structure :
+
+``` {.r .nonexec}         
+ds$schema
+```
+
+Examiner les noms des variables :
+
+``` {.r .nonexec}         
+names(ds)
+```
+
+Afficher les premières observations :
+
+``` {.r .nonexec}         
+ds %>%
+  head(10) %>%
+  collect()
+```
+
+## 3.5 Manipuler les données avec dplyr
+
+Arrow permet d'utiliser une syntaxe proche de dplyr.
+
+| Commande       | Fonction                                        |
+|----------------|-------------------------------------------------|
+| `select()`     | Sélectionner des variables                      |
+| `filter()`     | Filtrer les observations                        |
+| `mutate()`     | Créer ou modifier des variables                 |
+| `transmute()`  | Créer des variables et supprimer les autres     |
+| `rename()`     | Renommer des variables                          |
+| `arrange()`    | Trier les observations                          |
+| `group_by()`   | Définir des groupes                             |
+| `summarise()`  | Calculer des agrégats                           |
+| `distinct()`   | Éliminer les doublons                           |
+| `count()`      | Compter les observations                        |
+| `left_join()`  | Effectuer une jointure gauche                   |
+| `inner_join()` | Effectuer une jointure interne                  |
+| `anti_join()`  | Identifier les observations sans correspondance |
+| `collect()`    | Charger le résultat dans R                      |
+
+Exemple :
+
+``` {.r .nonexec}         
+resultat <- ds %>%
+  filter(year == 2023) %>%
+  select(id, year, status, education) %>%
+  group_by(education) %>%
+  summarise(n = n()) %>%
+  collect()
+```
+
+**Attention :** toutes les fonctions dplyr ne sont pas nécessairement prises en charge par Arrow. Certaines opérations doivent être effectuées après `collect()`.
+
+## 3.6 Écrire des fichiers sur S3
+
+### Écrire un fichier Parquet
+
+``` {.r .nonexec}         
+write_parquet(
+  resultat,
+  "s3://proj/results/resultat.parquet"
+)
+```
+
+### Écrire un dataset composé de plusieurs fichiers
+
+``` {.r .nonexec}         
+write_dataset(
+  resultat,
+  "s3://proj/results/",
+  format = "parquet"
+)
+```
+
+### Écrire un dataset partitionné par année
+
+``` {.r .nonexec}         
+write_dataset(
+  resultat,
+  "s3://proj/results/",
+  format = "parquet",
+  partitioning = "year"
+)
+```
+
+# 4. Organisation des fichiers Parquet sur S3
+
+Un répertoire S3 peut contenir un seul fichier Parquet ou plusieurs fichiers Parquet.
+
+## 4.1 Un seul fichier
+
+``` {.r .nonexec}         
+proj/
+  data/
+    data.parquet
+```
+
+Lecture :
+
+``` {.r .nonexec}         
+ds <- open_dataset(
+  "s3://proj/data/data.parquet"
+)
+```
+
+## 4.2 Plusieurs fichiers avec la même structure
+
+``` {.r .nonexec}         
+proj/
+  data/
+    data_2020.parquet
+    data_2021.parquet
+    data_2022.parquet
+    data_2023.parquet
+```
+
+Les fichiers représentent des fragments d'un même dataset logique.
+
+Ils doivent idéalement partager :
+
+- les mêmes noms de variables ;
+
+- les mêmes types de données ;
+
+- les mêmes significations des variables.
+
+Lecture de l'ensemble du répertoire :
+
+``` {.r .nonexec}         
+ds <- open_dataset(
+  "s3://proj/data/",
+  format = "parquet"
+)
+```
+
+## 4.3 Plusieurs fichiers avec des structures différentes
+
+Il est possible de réunir des fichiers dont les colonnes diffèrent, mais cela nécessite une gestion explicite des schémas.
+
+DuckDB permet notamment d'utiliser :
+
+``` {.r .nonexec}         
+SELECT *
+FROM read_parquet(
+  's3://proj/data/*.parquet',
+  union_by_name = true
+);
+```
+
+Les colonnes absentes de certains fichiers sont alors complétées par des valeurs NULL.
+
+## 4.4 Partitionnement par année
+
+Une organisation possible :
+
+``` {.r .nonexec}         
+proj/
+  data/
+    year=2022/
+      data_0.parquet
+      data_1.parquet
+    year=2023/
+      data_0.parquet
+      data_1.parquet
+```
+
+Cette organisation permet de limiter les lectures aux partitions nécessaires lorsqu'on filtre sur l'année.
+
+C'est ce qu'on appelle le **partition pruning**.
+
+# 5. Connexion à S3 avec DuckDB
+
+DuckDB peut accéder directement aux fichiers S3 grâce à son extension `httpfs`.
+
+Cette extension permet notamment :
+
+- de lire des fichiers Parquet sur S3 ;
+
+- de lire plusieurs fichiers ;
+
+- d'exécuter des requêtes SQL ;
+
+- d'effectuer des jointures ;
+
+- d'utiliser des fonctions fenêtre ;
+
+- d'écrire des résultats sur S3.
+
+## 5.1 Créer une connexion DuckDB
+
+``` {.r .nonexec}         
+con <- dbConnect(duckdb::duckdb())
+```
+
+## 5.2 Installer et charger l'extension httpfs
+
+``` {.r .nonexec}         
+dbExecute(con, "INSTALL httpfs")
+dbExecute(con, "LOAD httpfs")
+```
+
+L'installation est normalement nécessaire une seule fois par environnement DuckDB. Le chargement doit être effectué dans chaque nouvelle connexion.
+
+## 5.3 Configurer les identifiants S3
+
+DuckDB utilise un mécanisme de secrets pour gérer les identifiants.
+
+``` {.r .nonexec}         
+dbExecute(con, "
+  CREATE SECRET s3_secret (
+    TYPE s3,
+    PROVIDER config,
+    KEY_ID '$KEY_ID',
+    SECRET '$SECRET_KEY',
+    REGION 'eu-central-1'
+  )
+")
+```
+
+Dans cet exemple, remplacer les valeurs par les identifiants appropriés ou construire la commande à partir des variables d'environnement.
+
+Pour un endpoint S3 spécifique, on peut également définir le paramètre `ENDPOINT`.
+
+Ne pas conserver les identifiants en clair dans un fichier Quarto ou dans Git.
+
+# 6. Traitement des données avec DuckDB
+
+L'avantage principal de DuckDB est de pouvoir effectuer des opérations SQL directement sur les fichiers Parquet présents dans S3.
+
+## 6.1 Lire un fichier Parquet
+
+``` {.r .nonexec}         
+resultat <- dbGetQuery(con, "
+  SELECT *
+  FROM read_parquet(
+    's3://proj/data/data.parquet'
+  )
+")
+```
+
+## 6.2 Lire plusieurs fichiers Parquet
+
+``` {.r .nonexec}         
+resultat <- dbGetQuery(con, "
+  SELECT *
+  FROM read_parquet(
+    's3://proj/data/*.parquet'
+  )
+")
+```
+
+DuckDB interprète les différents fichiers comme une seule table logique, si leurs structures sont compatibles.
+
+## 6.3 Sélectionner et filtrer
+
+``` {.r .nonexec}         
+resultat <- dbGetQuery(con, "
+  SELECT
+    id,
+    year,
+    education,
+    status
+  FROM read_parquet('s3://proj/data/*.parquet')
+  WHERE year >= 2020
+")
+```
+
+## 6.4 Agréger les données
+
+``` {.r .nonexec}         
+resultat <- dbGetQuery(con, "
+  SELECT
+    year,
+    education,
+    COUNT(*) AS n
+  FROM read_parquet('s3://proj/data/*.parquet')
+  GROUP BY
+    year,
+    education
+  ORDER BY
+    year,
+    education
+")
+```
+
+## 6.5 Effectuer une jointure
+
+Exemple avec deux fichiers Parquet :
+
+``` {.r .nonexec}         
+resultat <- dbGetQuery(con, "
+  SELECT
+    a.id,
+    a.year,
+    a.education,
+    b.status
+  FROM read_parquet('s3://proj/data/anagrafica.parquet') a
+  LEFT JOIN read_parquet('s3://proj/data/transazioni.parquet') b
+    ON a.id = b.id
+")
+```
+
+## 6.6 Utiliser les fonctions fenêtre
+
+DuckDB est particulièrement intéressant pour les données longitudinales.
+
+### Identifier l'observation précédente avec LAG()
+
+``` {.r .nonexec}         
+resultat <- dbGetQuery(con, "
+  SELECT
+    id,
+    year,
+    education,
+    LAG(education) OVER (
+      PARTITION BY id
+      ORDER BY year
+    ) AS education_previous
+  FROM read_parquet('s3://proj/data/*.parquet')
+")
+```
+
+### Identifier l'observation suivante avec LEAD()
+
+``` {.r .nonexec}         
+resultat <- dbGetQuery(con, "
+  SELECT
+    id,
+    year,
+    education,
+    LEAD(education) OVER (
+      PARTITION BY id
+      ORDER BY year
+    ) AS education_next
+  FROM read_parquet('s3://proj/data/*.parquet')
+")
+```
+
+### Numéroter les observations avec ROW_NUMBER()
+
+``` {.r .nonexec}         
+resultat <- dbGetQuery(con, "
+  SELECT
+    *,
+    ROW_NUMBER() OVER (
+      PARTITION BY id
+      ORDER BY year
+    ) AS record_number
+  FROM read_parquet('s3://proj/data/*.parquet')
+")
+```
+
+### Identifier la première et la dernière observation
+
+``` {.r .nonexec}         
+resultat <- dbGetQuery(con, "
+  SELECT
+    *,
+    ROW_NUMBER() OVER (
+      PARTITION BY id
+      ORDER BY year
+    ) AS first_record,
+
+    ROW_NUMBER() OVER (
+      PARTITION BY id
+      ORDER BY year DESC
+    ) AS last_record
+
+  FROM read_parquet('s3://proj/data/*.parquet')
+")
+```
+
+# 7. Écrire les résultats DuckDB directement sur S3
+
+DuckDB peut sauvegarder directement le résultat d'une requête sous forme de fichier Parquet.
+
+## 7.1 Écrire un fichier Parquet
+
+``` {.r .nonexec}         
+dbExecute(con, "
+  COPY (
+    SELECT *
+    FROM read_parquet('s3://proj/data/*.parquet')
+    WHERE year = 2023
+  )
+  TO 's3://proj/results/data_2023.parquet'
+  (FORMAT PARQUET)
+")
+```
+
+## 7.2 Écrire un dataset partitionné
+
+``` {.r .nonexec}         
+dbExecute(con, "
+  COPY (
+    SELECT *
+    FROM read_parquet('s3://proj/data/*.parquet')
+  )
+  TO 's3://proj/results/'
+  (FORMAT PARQUET, PARTITION_BY (year))
+")
+```
+
+DuckDB crée alors une arborescence partitionnée.
+
+# 8. Arrow et DuckDB : comparaison
+
+| Fonctionnalité | Arrow | DuckDB |
+|----|----|----|
+| Connexion S3 | Oui | Oui |
+| Exploration des fichiers | Très bonne | Possible |
+| Lecture Parquet | Oui | Oui |
+| Lecture de plusieurs fichiers | Oui | Oui |
+| Filtrage | Oui | Oui |
+| Sélection de variables | Oui | Oui |
+| Agrégations | Oui | Oui |
+| Jointures | Oui, avec limitations | Très complet |
+| SQL | Non, pas comme moteur SQL natif | Oui |
+| Window functions | Support limité selon les fonctions | Oui |
+| Écriture Parquet sur S3 | Oui | Oui |
+| Partitionnement | Oui | Oui |
+
+# 9. Architecture recommandée
+
+Pour un environnement de traitement BFS utilisant des fichiers Parquet sur S3, une architecture modulaire est intéressante.
+
+``` {.r .nonexec}         
+             S3 : bucket proj
+                    |
+          +---------+---------+
+          |                   |
+        Arrow              DuckDB
+          |                   |
+   Gestion fichiers      Traitements SQL
+   Exploration           Jointures
+   Lecture / écriture    Window functions
+          |                   |
+          +---------+---------+
+                    |
+                    R
+                    |
+                data.table
+          Traitements en mémoire
+                    |
+                    |
+             Résultats Parquet
+                    |
+                    S3
+```
+
+Répartition des rôles :
+
+| Besoin                                  | Outil privilégié |
+|-----------------------------------------|------------------|
+| Explorer les buckets et répertoires     | Arrow            |
+| Lire et écrire des fichiers Parquet     | Arrow ou DuckDB  |
+| Filtrer de grands datasets              | Arrow ou DuckDB  |
+| Effectuer des jointures complexes       | DuckDB           |
+| Effectuer des traitements longitudinaux | DuckDB           |
+| Fonctions fenêtre (`LAG`, `LEAD`)       | DuckDB           |
+| Manipulations complexes en mémoire      | data.table       |
+| Stockage permanent                      | S3               |
+
+# 10. Bonnes pratiques
+
+1.  Ne pas charger systématiquement les datasets complets dans R.
+
+2.  Sélectionner les variables nécessaires avant les traitements.
+
+3.  Filtrer les données le plus tôt possible.
+
+4.  Éviter de créer un très grand nombre de petits fichiers Parquet.
+
+5.  Utiliser des schémas cohérents pour les fichiers d'un même dataset.
+
+6.  Partitionner les données lorsque cela facilite les requêtes.
+
+7.  Ne jamais inscrire les identifiants S3 en clair dans les scripts.
+
+8.  Fermer les connexions DuckDB lorsque les traitements sont terminés.
+
+Fermeture de la connexion :
+
+``` {.r .nonexec}         
+dbDisconnect(con, shutdown = TRUE)
+```
+
+# 11. Documentation officielle
+
+- [Arrow R documentation](https://arrow.apache.org/docs/r/)
+
+- [Arrow – S3 FileSystem](https://arrow.apache.org/docs/r/reference/S3FileSystem.html)
+
+- [DuckDB – S3 API Support](https://duckdb.org/docs/stable/core_extensions/httpfs/s3api)
+
+- [DuckDB – Reading Parquet](https://duckdb.org/docs/stable/data/parquet/overview)
+
+- [DuckDB – Writing Parquet](https://duckdb.org/docs/stable/data/parquet/writing_parquet)
+
+- [DBI – R Database Interface](https://dbi.r-dbi.org/)

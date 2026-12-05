@@ -1,0 +1,847 @@
+---
+title: "Architecture générale pour le traitement et l'analyse longitudinale des registres"
+subtitle: "Articulation entre S3, Arrow, DuckDB, data.table et targets"
+format:
+  html:
+    theme: cosmo
+    toc: true
+    toc-depth: 3
+    number-sections: true
+    code-fold: true
+---
+
+# 1. Objectif général
+
+L'objectif est de mettre en place une architecture modulaire et reproductible pour structurer, transformer et analyser des données longitudinales issues de registres.
+
+L'architecture repose sur cinq technologies complémentaires :
+
+| Technologie | Fonction principale                        |
+|-------------|--------------------------------------------|
+| S3          | Stockage centralisé des données            |
+| Arrow       | Accès et manipulation des datasets Parquet |
+| DuckDB      | Traitement analytique avec SQL             |
+| data.table  | Manipulation avancée des données dans R    |
+| targets     | Orchestration et gestion des dépendances   |
+
+Ces technologies ne sont pas concurrentes. Elles interviennent à différents niveaux du processus de traitement.
+
+L'idée fondamentale est de séparer :
+
+- le stockage physique des données ;
+- l'accès aux données ;
+- les transformations et les calculs ;
+- la structuration des données longitudinales ;
+- l'orchestration des analyses.
+
+# 2. Architecture générale
+
+## 2.1. Schéma d'ensemble
+
+Le processus général peut être représenté ainsi :
+
+```{mermaid}
+flowchart TB
+
+    A["Registres et données sources"]
+    B["S3 - Stockage central"]
+    C["Arrow - Accès aux datasets Parquet"]
+    D["DuckDB - Traitements SQL"]
+    E["data.table - Traitements R"]
+    F["Datasets longitudinaux structurés"]
+    G["Analyses statistiques"]
+    H["Résultats et publications"]
+
+    A --> B
+    B --> C
+    C --> D
+    C --> E
+    D --> E
+    D --> F
+    E --> F
+    F --> G
+    G --> H
+```
+
+Ce schéma représente les principales possibilités de circulation des données.
+
+Il ne signifie pas que toutes les données doivent systématiquement passer par les cinq technologies.
+
+En pratique, DuckDB peut lire directement des fichiers Parquet sur S3 à travers Arrow ou ses propres mécanismes d'accès aux fichiers distants. data.table intervient lorsque les traitements nécessitent des objets R en mémoire.
+
+## 2.2. Les différentes couches de l'architecture
+
+On peut distinguer quatre couches fonctionnelles :
+
+1.  **Stockage** : conservation des données sources et intermédiaires.
+2.  **Accès et traitement** : lecture, filtrage, jointures et transformations.
+3.  **Structuration longitudinale** : construction des populations, des périodes et des trajectoires.
+4.  **Analyse** : production des indicateurs et des résultats statistiques.
+
+```{mermaid}
+flowchart TB
+
+    subgraph S["1 - STOCKAGE"]
+        S3["S3 - Parquet"]
+    end
+
+    subgraph T["2 - ACCES ET TRAITEMENT"]
+        AR["Arrow"]
+        DU["DuckDB"]
+        DT["data.table"]
+    end
+
+    subgraph L["3 - STRUCTURATION LONGITUDINALE"]
+        L1["Population de reference"]
+        L2["Historique individuel"]
+        L3["Transitions et trajectoires"]
+        L4["Tables analytiques"]
+    end
+
+    subgraph A["4 - ANALYSE"]
+        A1["Indicateurs"]
+        A2["Modeles statistiques"]
+        A3["Visualisations et rapports"]
+    end
+
+    S3 --> AR
+    AR --> DU
+    AR --> DT
+    DU --> DT
+
+    DU --> L1
+    DT --> L2
+    L1 --> L4
+    L2 --> L3
+    L3 --> L4
+
+    L4 --> A1
+    L4 --> A2
+    L4 --> A3
+```
+
+# 3. S3 : stockage des données
+
+## 3.1. Rôle
+
+S3 constitue la couche de stockage centralisée.
+
+Il s'agit d'un stockage d'objets, et non d'un système de gestion de bases de données relationnelles.
+
+Les données sont conservées sous forme de fichiers, notamment au format Parquet.
+
+S3 permet de :
+
+- centraliser les données sources ;
+- conserver les différentes versions des datasets ;
+- stocker les données transformées ;
+- partager les données entre plusieurs projets ;
+- séparer le stockage du traitement.
+
+Les données ne doivent pas nécessairement être téléchargées intégralement sur le poste de travail pour être exploitées.
+
+## 3.2. Organisation des données
+
+Une organisation logique possible est :
+
+``` text
+S3/
+│
+├── raw/
+│   ├── registre_A/
+│   ├── registre_B/
+│   └── registre_C/
+│
+├── staging/
+│   ├── registre_A/
+│   └── registre_B/
+│
+├── curated/
+│   ├── personnes/
+│   ├── formations/
+│   ├── emplois/
+│   └── institutions/
+│
+├── longitudinal/
+│   ├── population/
+│   ├── historique/
+│   ├── transitions/
+│   └── trajectoires/
+│
+└── results/
+    ├── indicateurs/
+    └── analyses/
+```
+
+Les différentes zones ont des fonctions distinctes :
+
+| Zone | Contenu |
+|----|----|
+| raw | Données originales, conservées sans transformation analytique |
+| staging | Données importées et préparées pour les traitements |
+| curated | Données harmonisées, contrôlées et standardisées |
+| longitudinal | Tables construites pour les analyses longitudinales |
+| results | Résultats des analyses et indicateurs |
+
+Cette séparation permet de conserver une traçabilité entre les données originales et les résultats produits.
+
+## 3.3. Organisation des fichiers Parquet
+
+Un dataset logique ne correspond pas nécessairement à un seul fichier Parquet.
+
+Il peut être constitué de plusieurs fichiers présentant une structure identique.
+
+Exemple :
+
+``` text
+curated/personnes/
+│
+├── part-001.parquet
+├── part-002.parquet
+├── part-003.parquet
+└── part-004.parquet
+```
+
+Pour des données annuelles, une organisation partitionnée est également possible :
+
+``` text
+curated/formations/
+│
+├── year=2020/
+│   ├── part-001.parquet
+│   └── part-002.parquet
+│
+├── year=2021/
+│   ├── part-001.parquet
+│   └── part-002.parquet
+│
+└── year=2022/
+    ├── part-001.parquet
+    └── part-002.parquet
+```
+
+L'intérêt est de permettre la lecture sélective des fichiers et des colonnes nécessaires aux traitements.
+
+# 4. Arrow : accès aux données et gestion des datasets
+
+## 4.1. Rôle
+
+Arrow constitue la couche d'accès et de manipulation des données stockées sous forme de fichiers Parquet.
+
+Il permet de travailler avec des datasets sans devoir charger systématiquement toutes les données dans la mémoire vive.
+
+Ses principales fonctions sont :
+
+- lire des fichiers Parquet ;
+- lire des ensembles de fichiers constituant un dataset ;
+- accéder aux données stockées sur S3 ;
+- sélectionner les colonnes nécessaires ;
+- filtrer les observations ;
+- effectuer certaines transformations ;
+- écrire de nouveaux fichiers Parquet.
+
+Arrow est particulièrement intéressant lorsque les données sont volumineuses et organisées en plusieurs fichiers.
+
+## 4.2. Exemple de traitement
+
+``` r
+library(arrow)
+library(dplyr)
+
+# Accès à un dataset Parquet
+ds <- open_dataset(
+  "chemin/vers/curated/personnes/",
+  format = "parquet"
+)
+
+# Sélection des variables et filtrage
+DT <- ds |>
+  filter(year >= 2020) |>
+  select(id, year, education_type) |>
+  collect()
+```
+
+La fonction `collect()` matérialise le résultat dans R.
+
+Sans cette opération, les traitements compatibles peuvent rester différés : Arrow construit un plan de calcul qui sera exécuté lorsque le résultat sera demandé.
+
+## 4.3. Arrow et DuckDB
+
+Arrow et DuckDB peuvent être utilisés ensemble.
+
+Arrow permet notamment d'ouvrir et de préparer un dataset Parquet. DuckDB peut ensuite effectuer des opérations SQL sur les données.
+
+Il est également possible de faire accéder DuckDB directement aux fichiers Parquet sur S3.
+
+Il n'est donc pas nécessaire de faire systématiquement transiter toutes les données par un objet R.
+
+# 5. DuckDB : moteur de traitement analytique
+
+## 5.1. Rôle
+
+DuckDB est un moteur de base de données relationnelle embarqué (*embedded analytical database*).
+
+Il permet d'effectuer des traitements SQL directement depuis R, sans nécessiter un serveur de base de données indépendant.
+
+Il constitue le moteur principal pour les transformations relationnelles et les traitements longitudinaux.
+
+Ses principaux avantages sont :
+
+- exécution de requêtes SQL ;
+- lecture directe des fichiers Parquet ;
+- jointures entre plusieurs datasets ;
+- agrégations ;
+- fonctions de fenêtrage (*window functions*) ;
+- création de tables intermédiaires ;
+- traitement de volumes importants sans devoir matérialiser toutes les données dans R.
+
+## 5.2. Les principales opérations
+
+DuckDB permet notamment de réaliser les opérations suivantes :
+
+| Opération                 | Fonction SQL |
+|---------------------------|--------------|
+| Sélection                 | SELECT       |
+| Filtrage                  | WHERE        |
+| Jointure                  | JOIN         |
+| Agrégation                | GROUP BY     |
+| Tri                       | ORDER BY     |
+| Première observation      | ROW_NUMBER() |
+| Observation précédente    | LAG()        |
+| Observation suivante      | LEAD()       |
+| Valeur cumulée            | SUM() OVER   |
+| Statistiques par individu | PARTITION BY |
+
+## 5.3. Exemple de traitement longitudinal
+
+Supposons que l'on dispose d'un historique annuel des individus :
+
+| id   | year | education |
+|------|-----:|-----------|
+| 1001 | 2020 | A         |
+| 1001 | 2021 | A         |
+| 1001 | 2022 | B         |
+| 1002 | 2020 | C         |
+| 1002 | 2021 | B         |
+| 1002 | 2022 | B         |
+
+On souhaite identifier les changements de situation entre deux années.
+
+``` r
+library(DBI)
+library(duckdb)
+
+con <- dbConnect(duckdb())
+
+dbExecute(con, "
+  CREATE TABLE historique AS
+  SELECT *
+  FROM read_parquet('historique/*.parquet')
+")
+```
+
+Calcul des situations précédentes :
+
+``` r
+resultat <- dbGetQuery(con, "
+
+  SELECT
+    id,
+    year,
+    education,
+
+    LAG(education) OVER (
+      PARTITION BY id
+      ORDER BY year
+    ) AS education_previous
+
+  FROM historique
+
+  ORDER BY id, year
+
+")
+```
+
+DuckDB permet ainsi de réaliser des traitements qui nécessiteraient traditionnellement plusieurs étapes de préparation et de jointure dans SAS ou R.
+
+## 5.4. Tables intermédiaires
+
+DuckDB permet de créer plusieurs tables dans un même fichier de base de données.
+
+``` r
+con <- dbConnect(
+  duckdb(),
+  dbdir = "data/analyses.duckdb"
+)
+```
+
+Exemple :
+
+``` sql
+CREATE TABLE population AS
+SELECT *
+FROM read_parquet('population/*.parquet');
+
+CREATE TABLE historique AS
+SELECT *
+FROM read_parquet('historique/*.parquet');
+
+CREATE TABLE transitions AS
+SELECT *
+FROM historique;
+```
+
+Les tables intermédiaires peuvent donc être conservées dans une base DuckDB persistante.
+
+Il faut distinguer :
+
+- les tables DuckDB, qui sont stockées dans la base ;
+- les fichiers Parquet, qui constituent des datasets indépendants ;
+- les objets R, qui sont stockés dans la mémoire du processus R.
+
+DuckDB peut également créer directement des fichiers Parquet à partir d'une requête SQL.
+
+``` sql
+COPY (
+  SELECT *
+  FROM historique
+)
+TO 'longitudinal/historique.parquet'
+(FORMAT PARQUET);
+```
+
+# 6. data.table : traitements avancés dans R
+
+## 6.1. Rôle
+
+data.table intervient principalement pour les traitements qui bénéficient de la flexibilité de R et de ses possibilités de manipulation en mémoire.
+
+Il est particulièrement adapté à :
+
+- la manipulation de tables volumineuses ;
+- les transformations complexes ;
+- les calculs individualisés ;
+- les jointures rapides ;
+- les traitements par groupe ;
+- la création de variables analytiques ;
+- la préparation des données destinées aux modèles statistiques.
+
+Contrairement à Arrow, data.table travaille sur des données matérialisées en mémoire.
+
+Il est donc préférable de sélectionner et filtrer les données en amont lorsque les datasets sont volumineux.
+
+## 6.2. Exemple de traitement
+
+Récupération du résultat DuckDB :
+
+``` r
+library(data.table)
+
+DT <- as.data.table(resultat)
+```
+
+Identification de la première et de la dernière observation de chaque individu :
+
+``` r
+DT[, first_record := seq_len(.N) == 1L,
+   by = id]
+
+DT[, last_record := seq_len(.N) == .N,
+   by = id]
+```
+
+Calcul d'un indicateur individuel :
+
+``` r
+DT[, n_years := .N, by = id]
+```
+
+Identification des changements de situation :
+
+``` r
+DT[, transition := education != education_previous]
+```
+
+Ces opérations permettent de préparer des tables analytiques adaptées aux analyses statistiques.
+
+## 6.3. Articulation DuckDB / data.table
+
+Les deux technologies ont des fonctions complémentaires.
+
+| DuckDB | data.table |
+|------------------------------------|------------------------------------|
+| Traitement SQL | Traitement R |
+| Lecture de fichiers volumineux | Manipulation en mémoire |
+| Jointures relationnelles | Jointures et transformations avancées |
+| Window functions | Calculs par groupe |
+| Agrégations SQL | Agrégations R |
+| Tables intermédiaires persistantes | Objets temporaires ou tables analytiques |
+
+Une stratégie efficace consiste à effectuer les opérations de sélection, de filtrage, de jointure et d'agrégation dans DuckDB, puis à transférer dans data.table les résultats nécessaires aux traitements analytiques spécifiques.
+
+Il n'est toutefois pas nécessaire d'utiliser systématiquement les deux outils.
+
+# 7. Structuration des analyses longitudinales des registres
+
+## 7.1. Principe général
+
+La structuration longitudinale consiste à transformer plusieurs sources administratives et plusieurs observations annuelles en une représentation cohérente de l'historique des individus.
+
+L'unité centrale est généralement l'individu, identifié par un identifiant stable.
+
+La structure de référence est une table individuelle et temporelle :
+
+| id   | year | variable_1 | variable_2 | variable_3 |
+|------|-----:|------------|------------|------------|
+| 1001 | 2020 | A          | X          | 1          |
+| 1001 | 2021 | A          | Y          | 1          |
+| 1001 | 2022 | B          | Y          | 2          |
+| 1002 | 2020 | C          | X          | 1          |
+| 1002 | 2021 | B          | X          | 1          |
+
+Cette organisation permet de suivre les situations individuelles au fil du temps.
+
+## 7.2. Les étapes de construction
+
+**Étape 1 : importation des registres**
+
+Les données originales sont accessibles depuis S3 et lues avec Arrow ou DuckDB.
+
+**Étape 2 : harmonisation**
+
+Les données sont standardisées :
+
+- harmonisation des identifiants ;
+- harmonisation des nomenclatures ;
+- uniformisation des variables temporelles ;
+- contrôle des doublons ;
+- contrôle de la qualité des données.
+
+**Étape 3 : construction des tables de référence**
+
+Création des tables nécessaires :
+
+- individus ;
+- institutions ;
+- formations ;
+- emplois ;
+- autres dimensions pertinentes.
+
+**Étape 4 : construction de l'historique longitudinal**
+
+Les différentes observations sont combinées pour produire une table individuelle et temporelle.
+
+Les règles de sélection des observations doivent être explicites, notamment lorsqu'un individu possède plusieurs enregistrements durant une même année.
+
+**Étape 5 : calcul des variables longitudinales**
+
+Calcul des variables nécessaires :
+
+- situation précédente et suivante ;
+- première et dernière année d'observation ;
+- durée de présence ;
+- changements de situation ;
+- transitions ;
+- continuité et interruptions ;
+- trajectoires individuelles.
+
+**Étape 6 : création des tables analytiques**
+
+Les données sont transformées en tables adaptées aux questions de recherche.
+
+## 7.3. Schéma de structuration longitudinale
+
+``` mermaid
+flowchart TB
+
+    A["Registre A"]
+    B["Registre B"]
+    C["Registre C"]
+
+    D["Harmonisation des sources"]
+    E["Tables de référence"]
+    F["Historique individuel et annuel"]
+
+    G["Sélection des observations"]
+    H["Jointures temporelles"]
+    I["Variables longitudinales"]
+
+    J["Transitions"]
+    K["Durées"]
+    L["Trajectoires"]
+
+    M["Tables analytiques"]
+
+    A --> D
+    B --> D
+    C --> D
+
+    D --> E
+    E --> F
+
+    F --> G
+    F --> H
+    G --> I
+    H --> I
+
+    I --> J
+    I --> K
+    I --> L
+
+    J --> M
+    K --> M
+    L --> M
+```
+
+# 8. targets : orchestration et reproductibilité
+
+## 8.1. Rôle
+
+targets est le système d'orchestration du processus de traitement.
+
+Il ne remplace ni S3, ni Arrow, ni DuckDB, ni data.table.
+
+Il organise leur utilisation au sein d'un pipeline reproductible.
+
+Chaque étape du traitement est définie comme une cible (*target*).
+
+Une cible peut correspondre à :
+
+- un dataset importé ;
+- une table harmonisée ;
+- une table intermédiaire DuckDB ;
+- un historique longitudinal ;
+- un indicateur ;
+- un résultat statistique.
+
+targets construit automatiquement un graphe de dépendances entre ces différentes étapes.
+
+## 8.2. Exemple de pipeline
+
+```{mermaid}
+flowchart TB
+
+    A["Importation des registres"]
+    B["Harmonisation"]
+    C["Tables de référence"]
+    D["Historique individuel"]
+    E["Calcul des transitions"]
+    F["Construction des trajectoires"]
+    G["Tables analytiques"]
+    H["Analyses statistiques"]
+    I["Rapports"]
+
+    A --> B
+    B --> C
+    C --> D
+    D --> E
+    D --> F
+    E --> G
+    F --> G
+    G --> H
+    H --> I
+```
+
+Chaque étape dépend des résultats des étapes précédentes.
+
+Si une source ou une transformation change, targets identifie les cibles concernées et évite de recalculer inutilement les étapes qui restent valides.
+
+## 8.3. Exemple simplifié dans R
+
+Le fichier `_targets.R` décrit le pipeline :
+
+``` r
+library(targets)
+
+tar_option_set(
+  packages = c(
+    "arrow",
+    "duckdb",
+    "DBI",
+    "data.table"
+  )
+)
+
+list(
+
+  tar_target(
+    registre_A,
+    import_registre_A()
+  ),
+
+  tar_target(
+    registre_B,
+    import_registre_B()
+  ),
+
+  tar_target(
+    donnees_harmonisees,
+    harmoniser_registres(
+      registre_A,
+      registre_B
+    )
+  ),
+
+  tar_target(
+    historique,
+    construire_historique(
+      donnees_harmonisees
+    )
+  ),
+
+  tar_target(
+    transitions,
+    calculer_transitions(
+      historique
+    )
+  ),
+
+  tar_target(
+    trajectoires,
+    construire_trajectoires(
+      historique,
+      transitions
+    )
+  ),
+
+  tar_target(
+    resultats,
+    produire_analyses(
+      trajectoires
+    )
+  )
+
+)
+```
+
+Les fonctions de traitement sont définies séparément dans des scripts R.
+
+Cela permet de distinguer :
+
+- la définition des opérations ;
+- leur orchestration ;
+- les dépendances entre les différentes étapes.
+
+## 8.4. Gestion des résultats
+
+Les résultats intermédiaires peuvent être conservés sous forme de fichiers Parquet sur S3 ou dans un espace de travail dédié.
+
+Les bases DuckDB peuvent également être utilisées pour stocker des tables intermédiaires persistantes.
+
+Le choix dépend de la nature des résultats et de leur utilisation ultérieure.
+
+Une bonne pratique consiste à éviter de conserver inutilement plusieurs copies complètes des mêmes données.
+
+# 9. Architecture opérationnelle recommandée
+
+## 9.1. Répartition des responsabilités
+
+L'architecture recommandée peut être résumée ainsi :
+
+| Composant  | Responsabilité                | Type de données       |
+|------------|-------------------------------|-----------------------|
+| S3         | Stockage durable              | Fichiers Parquet      |
+| Arrow      | Accès aux datasets            | Datasets Parquet      |
+| DuckDB     | Traitement relationnel et SQL | Tables SQL et Parquet |
+| data.table | Manipulation analytique       | Tables R en mémoire   |
+| targets    | Orchestration                 | Graphe de dépendances |
+
+## 9.2. Enchaînement recommandé
+
+Pour un projet de structuration longitudinale des registres, le processus pourrait suivre les étapes suivantes :
+
+```{mermaid}
+flowchart TB
+
+    subgraph A["1. DONNÉES SOURCES"]
+        A1["S3 / Raw"]
+    end
+
+    subgraph B["2. PRÉPARATION"]
+        B1["Arrow"]
+        B2["DuckDB"]
+        B3["Données harmonisées"]
+    end
+
+    subgraph C["3. STRUCTURATION"]
+        C1["DuckDB : jointures et SQL"]
+        C2["DuckDB : fonctions temporelles"]
+        C3["Parquet : tables intermédiaires"]
+    end
+
+    subgraph D["4. ANALYSE"]
+        D1["data.table"]
+        D2["Tables analytiques"]
+        D3["Analyses statistiques"]
+    end
+
+    subgraph E["5. ORCHESTRATION"]
+        E1["targets"]
+    end
+
+    A1 --> B1
+    B1 --> B2
+    B2 --> B3
+    B3 --> C1
+    C1 --> C2
+    C2 --> C3
+    C3 --> D1
+    D1 --> D2
+    D2 --> D3
+
+    E1 -.-> A1
+    E1 -.-> B1
+    E1 -.-> C1
+    E1 -.-> D1
+    
+style A fill:#EAF2F8,stroke:#5B7C99,color:#1F2937
+style B fill:#E8F5E9,stroke:#6A9C76,color:#1F2937
+```
+
+targets intervient transversalement : il pilote les différentes étapes plutôt que de constituer une étape supplémentaire du traitement des données.
+
+## 9.3. Principes de conception
+
+Quelques principes sont importants pour garantir la stabilité et la maintenabilité de l'architecture.
+
+**1. Séparer stockage et calcul**
+
+Les données durables sont conservées sur S3. Les calculs sont réalisés par les moteurs adaptés.
+
+**2. Privilégier Parquet comme format d'échange**
+
+Parquet permet de partager les datasets entre Arrow, DuckDB et R sans dépendre d'un format propriétaire.
+
+**3. Utiliser DuckDB pour les traitements relationnels**
+
+Les opérations SQL complexes, les jointures et les fonctions de fenêtrage sont réalisées prioritairement dans DuckDB.
+
+**4. Utiliser data.table pour les traitements spécifiques à R**
+
+Les opérations nécessitant une manipulation avancée des objets R sont réalisées dans data.table, après matérialisation des données nécessaires.
+
+**5. Construire des étapes intermédiaires réutilisables**
+
+Les tables harmonisées et longitudinales doivent être réutilisables par plusieurs projets d'analyse.
+
+**6. Automatiser avec targets**
+
+Les dépendances entre les traitements doivent être explicites et le pipeline doit pouvoir être exécuté à nouveau sans devoir recalculer systématiquement toutes les étapes.
+
+**7. Séparer les données de référence des données analytiques**
+
+Les tables de référence doivent être indépendantes des indicateurs et des analyses particulières.
+
+# 10. Conclusion
+
+L'architecture proposée repose sur une séparation claire des responsabilités.
+
+- **S3** constitue l'infrastructure de stockage des données.
+- **Arrow** assure l'accès efficace aux fichiers Parquet.
+- **DuckDB** constitue le moteur principal de traitement relationnel et longitudinal.
+- **data.table** complète les traitements par des opérations avancées en R.
+- **targets** assure l'orchestration, la gestion des dépendances et la reproductibilité.
+
+Cette architecture permet de construire progressivement une infrastructure de traitement des registres dans laquelle les données sources sont harmonisées une seule fois, les structures longitudinales sont réutilisables et les analyses statistiques sont séparées des opérations de préparation.
+
+L'enjeu principal n'est donc pas de multiplier les outils, mais de leur attribuer des fonctions précises dans un processus cohérent, modulaire et reproductible.

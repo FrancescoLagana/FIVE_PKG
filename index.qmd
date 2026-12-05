@@ -1,0 +1,15 @@
+---
+title: "Fiches techniques sur cinq librairies à apprendre"
+format:
+  html:
+    toc: false
+---
+
+Librairies qu'il faut connaitre pour maîtriser le travail sur des grandes bases de données longitudinales (out-of core processing, version control et documentation)
+
+- [duckdb: travail avec le language SQL](duckdb.html)
+- [DBI: intéraction entre R et duckdb](DBI.html)
+- [S3: stockage des données](S3_arrow.html)
+- [Git: version control](Git.html)
+- [Quarto: documentation interactive](quarto.html)
+

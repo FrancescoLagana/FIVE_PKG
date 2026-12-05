@@ -1,0 +1,201 @@
+Création des tables de démonstration DuckDB
+
+## 1. Connexion à DuckDB
+
+On crée une base de données contenant les trois tables de démonstration.
+
+```         
+library(DBI)
+library(duckdb)
+
+con <- dbConnect(
+  duckdb::duckdb(),
+  dbdir = "database.duckdb"
+)
+```
+
+## 2. Création de la table `anagrafica`
+
+Cette table contient les informations individuelles des employés.
+
+```         
+dbExecute(con, "
+  CREATE OR REPLACE TABLE anagrafica AS
+  SELECT *
+  FROM (
+    VALUES
+      (1, 'Martin', 'Dupont', '1980-05-12', 'Lausanne'),
+      (2, 'Sophie', 'Martin', '1985-09-23', 'Geneve'),
+      (3, 'Pierre', 'Morel', '1978-02-15', 'Bern'),
+      (4, 'Claire', 'Robert', '1990-11-08', 'Fribourg'),
+      (5, 'Lucas', 'Bernard', '1982-07-19', 'Lausanne')
+  ) AS t(id, prenom, nom, date_naissance, ville)
+")
+```
+
+## 3. Création de la table `employees`
+
+Cette table contient des observations longitudinales : chaque individu peut apparaître plusieurs années.
+
+```         
+dbExecute(con, "
+  CREATE OR REPLACE TABLE employees AS
+  SELECT *
+  FROM (
+    VALUES
+      (1, 2021, 'A', 100, 5000),
+      (1, 2022, 'A', 100, 5200),
+      (1, 2023, 'B', 100, 5500),
+      (2, 2021, 'B', 80, 4200),
+      (2, 2022, 'B', 80, 4400),
+      (2, 2023, 'B', 80, 4600),
+      (3, 2021, 'A', 100, 6000),
+      (3, 2022, 'A', 100, 6200),
+      (3, 2023, 'A', 100, 6500),
+      (4, 2022, 'C', 60, 3500),
+      (4, 2023, 'C', 60, 3700),
+      (5, 2021, 'B', 100, 4800),
+      (5, 2022, 'C', 100, 5000),
+      (5, 2023, 'C', 100, 5200)
+  ) AS t(id, year, department, taux_activite, salaire)
+")
+```
+
+## 4. Création de la table `transazioni`
+
+Cette table contient les transactions financières associées aux individus.
+
+```         
+dbExecute(con, "
+  CREATE OR REPLACE TABLE transazioni AS
+  SELECT *
+  FROM (
+    VALUES
+      (1, 2022, 1001, 250.00),
+      (1, 2023, 1002, 300.00),
+      (2, 2022, 1003, 150.00),
+      (2, 2023, 1004, 180.00),
+      (3, 2022, 1005, 400.00),
+      (3, 2023, 1006, 450.00),
+      (4, 2023, 1007, 200.00),
+      (5, 2022, 1008, 350.00),
+      (5, 2023, 1009, 380.00)
+  ) AS t(id, year, transaction_id, montant)
+")
+```
+
+## 5. Vérifier les tables créées
+
+### Lister les tables
+
+```         
+dbListTables(con)
+```
+
+Résultat attendu :
+
+```         
+[1] "anagrafica" "employees" "transazioni"
+```
+
+### Consulter la structure des tables
+
+```         
+dbListFields(con, "anagrafica")
+
+dbListFields(con, "employees")
+
+dbListFields(con, "transazioni")
+```
+
+### Vérifier le nombre d'observations
+
+```         
+dbGetQuery(con, "
+  SELECT
+    'anagrafica' AS table_name,
+    COUNT(*) AS n
+  FROM anagrafica
+
+  UNION ALL
+
+  SELECT
+    'employees',
+    COUNT(*)
+  FROM employees
+
+  UNION ALL
+
+  SELECT
+    'transazioni',
+    COUNT(*)
+  FROM transazioni
+")
+```
+
+## 6. Exemples de requêtes SQL
+
+### Jointure entre les tables
+
+```         
+result <- dbGetQuery(con, "
+  SELECT
+    e.id,
+    a.prenom,
+    a.nom,
+    e.year,
+    e.department,
+    e.salaire
+  FROM employees e
+  LEFT JOIN anagrafica a
+    ON e.id = a.id
+  ORDER BY e.id, e.year
+")
+```
+
+### Agrégation par année
+
+```         
+dbGetQuery(con, "
+  SELECT
+    year,
+    COUNT(DISTINCT id) AS n_employees,
+    AVG(salaire) AS salaire_moyen
+  FROM employees
+  GROUP BY year
+  ORDER BY year
+")
+```
+
+### Fonction de fenêtrage : évolution du salaire
+
+```         
+dbGetQuery(con, "
+  SELECT
+    id,
+    year,
+    salaire,
+    LAG(salaire) OVER (
+      PARTITION BY id
+      ORDER BY year
+    ) AS salaire_previous
+  FROM employees
+  ORDER BY id, year
+")
+```
+
+## 7. Nettoyage
+
+Pour supprimer les tables de démonstration :
+
+```         
+dbRemoveTable(con, "transazioni")
+dbRemoveTable(con, "employees")
+dbRemoveTable(con, "anagrafica")
+```
+
+Pour fermer la connexion :
+
+```         
+dbDisconnect(con, shutdown = TRUE)
+```

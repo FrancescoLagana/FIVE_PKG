@@ -1,0 +1,960 @@
+---
+title: "DBI: interaction avec DuckDB depuis R"
+author: "Working notes"
+lang: en
+format:
+  html:
+    css: styles.css
+    toc: true
+    toc-depth: 3
+    number-sections: true
+    code-fold: false
+  docx:
+    toc: true
+    number-sections: true
+editor:
+  markdown:
+    wrap: 115
+---
+
+
+
+# Les principales commandes DBI pour interagir avec DuckDB dans R
+
+## Introduction
+
+Pour utiliser DuckDB depuis R, il est important de distinguer deux niveaux :
+
+1.  **DBI** : une interface standard qui permet à R de communiquer avec différents systèmes de gestion de bases de données.
+
+2.  **DuckDB** : le moteur de base de données qui exécute les opérations sur les données.
+
+DBI n'est pas spécifique à DuckDB. La même interface peut être utilisée avec SQLite, PostgreSQL, MariaDB et d'autres systèmes de gestion de bases de données.
+
+Dans notre environnement R + DuckDB, DBI permet notamment de :
+
+- ouvrir et fermer une connexion à la base de données ;
+
+- exécuter des requêtes SQL ;
+
+- créer et supprimer des tables ;
+
+- lire et écrire des données ;
+
+- consulter les tables et les colonnes disponibles ;
+
+- gérer les transactions ;
+
+- récupérer progressivement des résultats volumineux.
+
+## Établir une connexion à DuckDB
+
+### `dbConnect()`
+
+Cette fonction permet d'ouvrir une connexion à une base de données DuckDB.
+
+``` {.r .nonexec}         
+library(DBI)
+library(duckdb)
+
+con <- dbConnect(
+  duckdb::duckdb(),
+  dbdir = "database.duckdb"
+)
+```
+
+Le paramètre `dbdir` indique le chemin du fichier de base de données.
+
+Il est également possible de créer une base de données temporaire en mémoire :
+
+``` {.r .nonexec}         
+con <- dbConnect(
+  duckdb::duckdb(),
+  dbdir = ":memory:"
+)
+```
+
+Différence entre les deux modes :
+
+| Mode              | Caractéristiques                            |
+|-------------------|---------------------------------------------|
+| `:memory:`        | Base de données temporaire, non persistante |
+| `database.duckdb` | Base de données persistante sur disque      |
+
+Même lorsqu'une base de données est stockée sur disque, DuckDB utilise la mémoire RAM pour exécuter les requêtes.
+
+### `dbDisconnect()`
+
+Cette fonction ferme la connexion à la base de données.
+
+``` {.r .nonexec}         
+dbDisconnect(con, shutdown = TRUE)
+```
+
+Il est recommandé de fermer la connexion lorsque le travail est terminé.
+
+## Exécuter des requêtes SQL
+
+### `dbGetQuery()`
+
+Cette fonction exécute une requête SQL et retourne directement le résultat sous forme de `data.frame` dans R.
+
+``` {.r .nonexec}         
+result <- dbGetQuery(con, "
+  SELECT *
+  FROM employees
+  LIMIT 10
+")
+```
+
+Elle est particulièrement adaptée aux opérations suivantes :
+
+- SELECT ;
+
+- JOIN ;
+
+- GROUP BY ;
+
+- agrégations ;
+
+- fonctions de fenêtrage (`WINDOW FUNCTIONS`) ;
+
+- requêtes sur des fichiers Parquet.
+
+Exemple :
+
+``` {.r .nonexec}         
+result <- dbGetQuery(con, "
+  SELECT
+    id,
+    year,
+    COUNT(*) AS n
+  FROM employees
+  GROUP BY id, year
+")
+```
+
+**Attention :** le résultat est transféré dans R et occupe donc de la mémoire RAM.
+
+### `dbExecute()`
+
+Cette fonction exécute une instruction SQL sans retourner de table de résultats.
+
+``` {.r .nonexec}         
+dbExecute(con, "
+  CREATE TABLE employees_copy AS
+  SELECT *
+  FROM employees
+")
+```
+
+Elle est principalement utilisée pour :
+
+- CREATE TABLE ;
+
+- DROP TABLE ;
+
+- INSERT ;
+
+- UPDATE ;
+
+- DELETE ;
+
+- ALTER TABLE.
+
+Exemple :
+
+``` {.r .nonexec}         
+dbExecute(con, "
+  DROP TABLE IF EXISTS employees_copy
+")
+```
+
+Différence entre les deux fonctions :
+
+| Fonction | Utilisation |
+|------------------------------------|------------------------------------|
+| `dbGetQuery()` | Exécuter une requête et récupérer les résultats dans R |
+| `dbExecute()` | Exécuter une instruction SQL sans récupérer une table de résultats |
+
+## Récupérer progressivement des résultats volumineux
+
+Lorsque les requêtes produisent des millions de lignes, il peut être intéressant de récupérer les résultats progressivement plutôt que de les transférer intégralement dans R.
+
+### `dbSendQuery()`
+
+Cette fonction envoie une requête SQL à la base de données sans récupérer immédiatement tous les résultats.
+
+``` {.r .nonexec}         
+res <- dbSendQuery(con, "
+  SELECT *
+  FROM employees
+")
+```
+
+Le résultat est un objet de type `DBIResult`, et non un `data.frame`.
+
+### `dbFetch()`
+
+Cette fonction récupère les résultats de la requête.
+
+``` {.r .nonexec}         
+data <- dbFetch(res)
+```
+
+Il est également possible de récupérer les résultats par blocs en indiquant le nombre de lignes souhaité.
+
+``` {.r .nonexec}         
+data1 <- dbFetch(res, n = 100000)
+data2 <- dbFetch(res, n = 100000)
+```
+
+Cette approche est utile lorsque le résultat contient plusieurs millions de lignes.
+
+### `dbClearResult()`
+
+Cette fonction libère les ressources associées à la requête.
+
+``` {.r .nonexec}         
+dbClearResult(res)
+```
+
+Il est important de l'utiliser lorsque la récupération des résultats est terminée.
+
+**Exemple complet :**
+
+``` {.r .nonexec}         
+res <- dbSendQuery(con, "
+  SELECT *
+  FROM employees
+")
+
+data <- dbFetch(res, n = 100000)
+
+dbClearResult(res)
+```
+
+Cet exemple récupère uniquement les 100 000 premières lignes.
+
+Pour récupérer toutes les lignes progressivement, il faut répéter `dbFetch()` jusqu'à ce que le résultat soit épuisé.
+
+## Consulter les tables et les colonnes
+
+Ces fonctions sont particulièrement utiles lorsque plusieurs tables et jeux de données intermédiaires sont stockés dans une même base DuckDB.
+
+### `dbListTables()`
+
+Cette fonction retourne la liste des tables disponibles.
+
+``` {.r .nonexec}         
+dbListTables(con)
+```
+
+Exemple de résultat :
+
+``` {.r .nonexec}         
+[1] "DT_base"
+[2] "anagrafica"
+[3] "employees"
+[4] "transazioni"
+```
+
+### `dbExistsTable()`
+
+Cette fonction vérifie si une table existe dans la base de données.
+
+``` {.r .nonexec}         
+dbExistsTable(con, "employees")
+```
+
+Elle retourne `TRUE` ou `FALSE`.
+
+Exemple :
+
+``` {.r .nonexec}         
+if (dbExistsTable(con, "employees")) {
+  dbRemoveTable(con, "employees")
+}
+```
+
+### `dbListFields()`
+
+Cette fonction retourne les noms des colonnes d'une table.
+
+``` {.r .nonexec}         
+dbListFields(con, "employees")
+```
+
+Elle permet notamment de consulter la structure d'un jeu de données sans devoir le charger intégralement dans R.
+
+### `dbReadTable()`
+
+Cette fonction lit une table entière et la transfère dans R sous forme de `data.frame`.
+
+``` {.r .nonexec}         
+employees <- dbReadTable(con, "employees")
+```
+
+**Attention :** toutes les données sont transférées dans la mémoire RAM de R.
+
+Pour sélectionner uniquement certaines variables ou observations, il est préférable d'utiliser `dbGetQuery()`.
+
+## Créer et modifier des tables
+
+### `dbWriteTable()`
+
+Cette fonction transfère un objet R (`data.frame` ou `data.table`) dans DuckDB et crée une table.
+
+``` {.r .nonexec}         
+dbWriteTable(
+  con,
+  "employees",
+  employees,
+  overwrite = TRUE
+)
+```
+
+Principaux paramètres :
+
+| Paramètre          | Fonction                                |
+|--------------------|-----------------------------------------|
+| `overwrite = TRUE` | Remplace une table existante            |
+| `append = TRUE`    | Ajoute des lignes à une table existante |
+| `temporary = TRUE` | Crée une table temporaire               |
+
+Exemple :
+
+``` {.r .nonexec}         
+dbWriteTable(
+  con,
+  "employees_new",
+  DT,
+  temporary = TRUE
+)
+```
+
+### `dbAppendTable()`
+
+Cette fonction ajoute des lignes à une table existante.
+
+``` {.r .nonexec}         
+dbAppendTable(
+  con,
+  "employees",
+  new_data
+)
+```
+
+Contrairement à `dbWriteTable()`, elle ne crée pas la table. Celle-ci doit déjà exister et avoir une structure compatible avec les données ajoutées.
+
+### `dbRemoveTable()`
+
+Cette fonction supprime une table de la base de données.
+
+``` {.r .nonexec}         
+dbRemoveTable(con, "employees")
+```
+
+Elle permet de supprimer un jeu de données intermédiaire devenu inutile.
+
+## Gérer les transactions
+
+Les transactions permettent de regrouper plusieurs opérations SQL dans une même unité de travail.
+
+### `dbBegin()`
+
+Démarre une transaction.
+
+``` {.r .nonexec}         
+dbBegin(con)
+```
+
+### `dbCommit()`
+
+Valide les opérations effectuées dans la transaction.
+
+``` {.r .nonexec}         
+dbCommit(con)
+```
+
+### `dbRollback()`
+
+Annule les opérations effectuées depuis le début de la transaction, si elles n'ont pas encore été validées.
+
+``` {.r .nonexec}         
+dbRollback(con)
+```
+
+Exemple :
+
+``` {.r .nonexec}         
+dbBegin(con)
+
+dbExecute(con, "
+  CREATE TABLE test AS
+  SELECT * FROM employees
+")
+
+dbExecute(con, "
+  UPDATE test
+  SET year = 2024
+  WHERE year = 2023
+")
+
+dbCommit(con)
+```
+
+Si une erreur survient avant la validation, il est possible d'annuler les opérations :
+
+``` {.r .nonexec}         
+dbRollback(con)
+```
+
+### `dbWithTransaction()`
+
+Cette fonction permet d'exécuter automatiquement un bloc d'instructions dans une transaction.
+
+``` {.r .nonexec}         
+dbWithTransaction(con, {
+  dbExecute(con, "
+    CREATE TABLE test AS
+    SELECT * FROM employees
+  ")
+
+  dbExecute(con, "
+    UPDATE test
+    SET year = 2024
+    WHERE year = 2023
+  ")
+})
+```
+
+Elle simplifie la gestion des transactions et des erreurs.
+
+## Utiliser des paramètres dans les requêtes SQL
+
+### `dbBind()`
+
+Cette fonction permet de transmettre des paramètres à une requête préparée.
+
+Elle est préférable à la concaténation manuelle de chaînes de caractères, notamment pour éviter les injections SQL lorsque les valeurs proviennent de sources externes.
+
+``` {.r .nonexec}         
+res <- dbSendQuery(con, "
+  SELECT *
+  FROM employees
+  WHERE year = ?
+")
+
+dbBind(res, list(2023))
+
+data <- dbFetch(res)
+
+dbClearResult(res)
+```
+
+Il est également possible d'utiliser directement `dbGetQuery()` avec le paramètre `params`.
+
+``` {.r .nonexec}         
+data <- dbGetQuery(
+  con,
+  "SELECT * FROM employees WHERE year = ?",
+  params = list(2023)
+)
+```
+
+## Informations sur la connexion
+
+Quelques fonctions supplémentaires permettent de vérifier l'état de la connexion et d'obtenir des informations sur le système.
+
+| Fonction | Utilisation |
+|------------------------------------|------------------------------------|
+| `dbIsValid(con)` | Vérifie si la connexion est valide |
+| `dbGetInfo(con)` | Retourne des informations sur la connexion |
+| `dbIsReadOnly(con)` | Vérifie si la connexion est en lecture seule |
+| `dbGetStatement(res)` | Retourne l'instruction SQL associée au résultat |
+| `dbGetRowsAffected(res)` | Retourne le nombre de lignes affectées par une instruction |
+
+Exemples :
+
+``` {.r .nonexec}         
+dbIsValid(con)
+
+dbGetInfo(con)
+
+dbIsReadOnly(con)
+```
+
+## DBI et les fichiers Parquet
+
+DBI ne sert pas uniquement à interagir avec les tables internes de DuckDB. Il permet également d'envoyer des instructions SQL qui travaillent directement sur les fichiers Parquet.
+
+Cette fonctionnalité est particulièrement intéressante lorsque les données sont volumineuses et qu'il n'est pas nécessaire de les importer intégralement dans R.
+
+### Lire directement un fichier Parquet
+
+``` {.r .nonexec}         
+data <- dbGetQuery(con, "
+  SELECT *
+  FROM read_parquet('data/employees.parquet')
+  LIMIT 100
+")
+```
+
+Le fichier Parquet est lu directement par DuckDB, sans importation préalable dans un objet R.
+
+### Créer une table DuckDB à partir d'un fichier Parquet
+
+``` {.r .nonexec}         
+dbExecute(con, "
+  CREATE TABLE employees AS
+  SELECT *
+  FROM read_parquet('data/employees.parquet')
+")
+```
+
+Les données sont alors stockées dans une table interne à la base DuckDB.
+
+### Enregistrer le résultat d'une transformation dans un fichier Parquet
+
+``` {.r .nonexec}         
+dbExecute(con, "
+  COPY (
+    SELECT *
+    FROM employees
+    WHERE year >= 2020
+  )
+  TO 'data/employees_new.parquet'
+  (FORMAT PARQUET)
+")
+```
+
+Cette opération écrit directement le résultat de la requête dans un fichier Parquet, sans devoir le transférer dans R.
+
+Il faut distinguer quatre opérations :
+
+| Fonction ou instruction  | Résultat                                         |
+|-------------------------|-----------------------------------------------|
+| `dbWriteTable()`         | Transfère un objet R dans une table DuckDB       |
+| `CREATE TABLE AS SELECT` | Crée une table interne à DuckDB                  |
+| `COPY ... TO`            | Enregistre les résultats dans un fichier externe |
+| `read_parquet()`         | Lit directement un fichier Parquet               |
+
+## Récapitulatif des principales commandes DBI
+
+Voici les commandes les plus utiles à connaître pour travailler quotidiennement avec DuckDB.
+
+| Commande          | Fonction                                        |
+|-------------------|-------------------------------------------------|
+| `dbConnect()`     | Ouvrir une connexion                            |
+| `dbDisconnect()`  | Fermer une connexion                            |
+| `dbGetQuery()`    | Exécuter une requête SELECT                     |
+| `dbExecute()`     | Exécuter CREATE, INSERT, UPDATE, DELETE         |
+| `dbSendQuery()`   | Envoyer une requête avec récupération contrôlée |
+| `dbFetch()`       | Récupérer les résultats                         |
+| `dbClearResult()` | Libérer les ressources d'une requête            |
+| `dbListTables()`  | Lister les tables                               |
+| `dbListFields()`  | Lister les colonnes                             |
+| `dbExistsTable()` | Vérifier l'existence d'une table                |
+| `dbReadTable()`   | Importer une table dans R                       |
+| `dbWriteTable()`  | Transférer un jeu de données R dans DuckDB      |
+| `dbAppendTable()` | Ajouter des lignes à une table                  |
+| `dbRemoveTable()` | Supprimer une table                             |
+| `dbBegin()`       | Démarrer une transaction                        |
+| `dbCommit()`      | Valider une transaction                         |
+| `dbRollback()`    | Annuler une transaction                         |
+| `dbBind()`        | Transmettre des paramètres à une requête        |
+
+## Organiser le travail entre DBI, SQL et R
+
+Pour un environnement de travail fondé sur R, DuckDB et Parquet, il est utile de distinguer trois niveaux complémentaires.
+
+### Niveau 1 : DBI – Communication avec la base de données
+
+DBI constitue l'interface entre R et DuckDB.
+
+Principales fonctions :
+
+- `dbConnect()`
+
+- `dbDisconnect()`
+
+- `dbGetQuery()`
+
+- `dbExecute()`
+
+- `dbWriteTable()`
+
+- `dbReadTable()`
+
+### Niveau 2 : SQL – Traitement des données
+
+SQL est utilisé par DuckDB pour effectuer les transformations et les calculs.
+
+Principales opérations :
+
+- `SELECT`
+
+- `JOIN`
+
+- `GROUP BY`
+
+- `WINDOW FUNCTIONS`
+
+- `CREATE TABLE`
+
+- `INSERT`
+
+- `COPY`
+
+### Niveau 3 : R – Traitements complémentaires
+
+R intervient pour les opérations qui bénéficient de son écosystème statistique et de ses bibliothèques spécialisées.
+
+Par exemple :
+
+- `data.table` pour les manipulations de données ;
+
+- `dplyr` pour les transformations ;
+
+- `ggplot2` pour les visualisations ;
+
+- les packages statistiques pour les analyses.
+
+### Conclusion
+
+Dans un environnement de travail utilisant DuckDB, il n'est pas nécessaire de mémoriser toutes les fonctions DBI.
+
+Les fonctions les plus importantes au quotidien sont :
+
+- `dbConnect()` pour ouvrir la base ;
+
+- `dbGetQuery()` pour interroger les données ;
+
+- `dbExecute()` pour créer et modifier les tables ;
+
+- `dbListTables()` pour consulter les tables disponibles ;
+
+- `dbWriteTable()` pour transférer des données depuis R ;
+
+- `dbReadTable()` pour récupérer une table dans R ;
+
+- `dbRemoveTable()` pour supprimer une table ;
+
+- `dbDisconnect()` pour fermer la connexion.
+
+On peut ainsi considérer DBI comme l'interface de communication avec DuckDB, tandis que SQL constitue le principal langage de traitement des données.
+
+Dans une logique de migration depuis SAS, `dbExecute()` et `dbGetQuery()` seront particulièrement importants pour reproduire les traitements réalisés habituellement avec `PROC SQL` et gérer les jeux de données intermédiaires qui étaient auparavant stockés dans la bibliothèque `WORK`.
+
+
+## Programmation fonctionnelle avec DBI
+
+La programmation fonctionnelle permet d'organiser les traitements SQL dans des fonctions R réutilisables.
+
+Dans un environnement R + DuckDB, cette approche présente plusieurs avantages :
+
+- éviter de répéter les mêmes instructions SQL ;
+- séparer la logique de traitement des paramètres ;
+- rendre les traitements réutilisables pour différentes années et différents jeux de données ;
+- faciliter la maintenance et les tests ;
+- organiser les processus de production sous forme d'étapes successives.
+
+### Encapsuler une instruction SQL dans une fonction
+
+Une première approche consiste à placer une instruction SQL dans une fonction R.
+
+Exemple : créer une table à partir d'une autre table.
+
+```r
+create_copy <- function(con, input, output) {
+
+  sql <- sprintf("
+    CREATE OR REPLACE TABLE %s AS
+    SELECT *
+    FROM %s
+  ",
+  dbQuoteIdentifier(con, output),
+  dbQuoteIdentifier(con, input)
+  )
+
+  dbExecute(con, sql)
+}
+```
+
+Utilisation :
+
+```r
+create_copy(
+  con,
+  input = "employees",
+  output = "employees_copy"
+)
+```
+
+La fonction reçoit trois éléments :
+
+- `con` : la connexion à DuckDB ;
+- `input` : le nom de la table source ;
+- `output` : le nom de la table à créer.
+
+La logique SQL reste identique. Seuls les paramètres changent.
+
+**Remarque :** `dbQuoteIdentifier()` permet de protéger correctement les noms des tables et des colonnes. Pour les valeurs utilisées dans les conditions SQL, il est préférable d'utiliser des paramètres (`?`) et `dbBind()`.
+
+### Séparer les paramètres de la logique SQL
+
+Une bonne pratique consiste à distinguer les paramètres du traitement SQL.
+
+Exemple : sélectionner les observations d'une année donnée.
+
+```r
+select_year <- function(con, input, output, year) {
+
+  sql <- sprintf("
+    CREATE OR REPLACE TABLE %s AS
+    SELECT *
+    FROM %s
+    WHERE e_year = ?
+  ",
+  dbQuoteIdentifier(con, output),
+  dbQuoteIdentifier(con, input)
+  )
+
+  res <- dbSendStatement(con, sql)
+
+  on.exit(dbClearResult(res))
+
+  dbBind(res, list(year))
+
+  dbGetRowsAffected(res)
+}
+```
+
+Utilisation :
+
+```r
+select_year(
+  con,
+  input = "employees",
+  output = "employees_2025",
+  year = 2025
+)
+```
+
+Ici, les noms des tables sont intégrés à la requête avec `dbQuoteIdentifier()`, tandis que la valeur de l'année est transmise séparément avec `dbBind()`.
+
+Cette séparation permet de réutiliser la fonction sans modifier le code SQL.
+
+### Créer des fonctions de transformation réutilisables
+
+Dans un processus de production statistique, une fonction peut représenter une étape de transformation.
+
+Par exemple :
+
+```r
+select_students <- function(con, input, output) {
+
+  sql <- sprintf("
+    CREATE OR REPLACE TEMP TABLE %s AS
+    SELECT
+      vn,
+      e_year,
+      e_date,
+      e_educType3
+    FROM %s
+    WHERE e_eventType = 'Student'
+  ",
+  dbQuoteIdentifier(con, output),
+  dbQuoteIdentifier(con, input)
+  )
+
+  dbExecute(con, sql)
+}
+```
+
+Une deuxième fonction peut sélectionner les certifications :
+
+```r
+select_certificates <- function(con, input, output) {
+
+  sql <- sprintf("
+    CREATE OR REPLACE TEMP TABLE %s AS
+    SELECT *
+    FROM %s
+    WHERE e_educType3 BETWEEN 311 AND 320
+  ",
+  dbQuoteIdentifier(con, output),
+  dbQuoteIdentifier(con, input)
+  )
+
+  dbExecute(con, sql)
+}
+```
+
+Chaque fonction possède une responsabilité précise.
+
+Cette organisation facilite la compréhension et la maintenance du code.
+
+### Composer plusieurs fonctions
+
+Les fonctions précédentes peuvent être exécutées successivement pour construire un processus de transformation.
+
+```r
+select_students(
+  con,
+  input = "employees",
+  output = "students"
+)
+
+select_certificates(
+  con,
+  input = "students",
+  output = "certificates"
+)
+```
+
+On peut également créer une fonction qui orchestre les différentes étapes :
+
+```r
+build_education_data <- function(con, input) {
+
+  select_students(
+    con,
+    input = input,
+    output = "students"
+  )
+
+  select_certificates(
+    con,
+    input = "students",
+    output = "certificates"
+  )
+}
+```
+
+Utilisation :
+
+```r
+build_education_data(
+  con,
+  input = "employees"
+)
+```
+
+La fonction principale ne contient pas directement les instructions SQL. Elle organise l'exécution des fonctions spécialisées.
+
+On distingue ainsi :
+
+- les fonctions élémentaires : elles réalisent une transformation précise ;
+- les fonctions d'orchestration : elles organisent plusieurs transformations ;
+- les paramètres : ils déterminent les tables et les conditions de traitement.
+
+### Utiliser `lapply()` pour répéter un traitement
+
+La programmation fonctionnelle permet également d'appliquer une même fonction à plusieurs éléments.
+
+Par exemple, supposons que plusieurs années doivent être traitées séparément.
+
+```r
+years <- 2021:2025
+
+lapply(years, function(y) {
+
+  select_year(
+    con,
+    input = "employees",
+    output = paste0("employees_", y),
+    year = y
+  )
+
+})
+```
+
+La fonction `lapply()` applique une fonction à chaque élément du vecteur `years`.
+
+Cela évite d'écrire cinq appels successifs.
+
+On peut également utiliser `Map()` lorsque plusieurs paramètres doivent varier simultanément.
+
+```r
+inputs <- c("employees_2023", "employees_2024", "employees_2025")
+
+outputs <- c("result_2023", "result_2024", "result_2025")
+
+years <- 2023:2025
+
+Map(
+  function(input, output, year) {
+
+    select_year(
+      con,
+      input = input,
+      output = output,
+      year = year
+    )
+
+  },
+  inputs,
+  outputs,
+  years
+)
+```
+
+### Utiliser les fonctions avec une transaction
+
+Une autre possibilité consiste à intégrer plusieurs fonctions dans une transaction.
+
+Cela permet de garantir que les différentes étapes sont validées ensemble.
+
+```r
+dbWithTransaction(con, {
+
+  select_students(
+    con,
+    input = "employees",
+    output = "students"
+  )
+
+  select_certificates(
+    con,
+    input = "students",
+    output = "certificates"
+  )
+
+})
+```
+
+Si une erreur survient pendant l'exécution, la transaction est annulée.
+
+Cette approche est particulièrement utile pour les processus qui comportent plusieurs étapes dépendantes.
+
+### Principes d'organisation recommandés
+
+Pour développer une architecture de production avec R et DuckDB, il est utile de respecter quelques principes.
+
+| Principe | Application |
+|---|---|
+| Une fonction = une responsabilité | Une transformation SQL par fonction |
+| Paramétrisation | Les tables et les conditions sont transmises en arguments |
+| Réutilisation | Une même fonction peut traiter plusieurs années |
+| Composition | Plusieurs fonctions construisent un processus |
+| Orchestration | Une fonction principale coordonne les étapes |
+| Gestion des erreurs | Utilisation de transactions et de `on.exit()` |
+| Séparation des responsabilités | DBI gère la communication, SQL les transformations et R l'organisation du processus |
+
+### Conclusion : DBI et programmation fonctionnelle
+
+La combinaison de DBI, SQL et de la programmation fonctionnelle permet de construire des processus de production statistique modulaires.
+
+Dans cette architecture :
+
+- **DBI** assure la communication entre R et DuckDB ;
+- **SQL** réalise les transformations directement dans DuckDB ;
+- **les fonctions R** encapsulent les traitements et les rendent réutilisables ;
+- **`lapply()` et `Map()`** permettent de répéter les traitements sur plusieurs années ou jeux de données ;
+- **les fonctions d'orchestration** organisent les différentes étapes de production.
+
+Il est important de noter que les fonctions qui exécutent des instructions SQL ont des effets de bord : elles modifient l'état de la base de données. Elles ne sont donc pas des fonctions pures au sens strict de la programmation fonctionnelle.
+
+En revanche, la séparation des paramètres, de la logique de transformation et de l'orchestration permet d'appliquer efficacement les principes de la programmation fonctionnelle à un environnement R + DuckDB.

@@ -1,0 +1,8 @@
+project:
+  title: "The big fives"
+  output-dir: docs
+format:
+  html:
+    css: styles.css
+
+editor: visual

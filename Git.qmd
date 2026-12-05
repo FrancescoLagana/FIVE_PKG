@@ -1,0 +1,1044 @@
+---
+title: "Guide pratique de Git"
+subtitle: "Gestion de versions et travail collaboratif sur un projet R"
+author: "Documentation interne"
+date: today
+lang: fr
+format:
+  html:
+    css: styles.css
+    toc: true
+    toc-depth: 3
+    number-sections: false
+    code-fold: false
+  docx:
+    toc: true
+    number-sections: true
+editor:
+  markdown:
+    wrap: 115
+---
+
+# 1. Introduction à Git
+
+Git est un système de gestion de versions (*Version Control System*). Il permet de suivre les modifications apportées aux fichiers d'un projet, de revenir à des versions antérieures et de collaborer avec plusieurs personnes.
+
+Git fonctionne avec trois éléments principaux :
+
+- **Repository local** : copie du projet sur son ordinateur.
+- **Repository distant** : dépôt centralisé, par exemple sur GitHub ou GitLab.
+- **Commit** : enregistrement d'un ensemble de modifications.
+
+## 1.1. Architecture générale
+
+```text
+       ORDINATEUR A                    ORDINATEUR B
+   +------------------+             +------------------+
+   |                  |             |                  |
+   | Repository local |             | Repository local |
+   |                  |             |                  |
+   +--------+---------+             +---------+--------+
+            |                                 |
+            |             PUSH                |
+            +---------------+-----------------+
+                            |
+                    +-------v-------+
+                    |               |
+                    | GitHub/GitLab |
+                    |               |
+                    +-------+-------+
+                            |
+            +---------------+-----------------+
+            |             PULL                |
+            |                                 |
+   +--------v---------+             +---------v--------+
+   |                  |             |                  |
+   | Repository local |             | Repository local |
+   |                  |             |                  |
+   +------------------+             +------------------+
+```
+
+Chaque personne travaille sur sa propre copie locale. Les modifications sont ensuite synchronisées avec le dépôt distant.
+
+## 1.2. Les trois zones de travail
+
+Git distingue trois zones :
+
+1. **Working directory** : fichiers sur lesquels on travaille.
+2. **Staging area** : modifications sélectionnées pour le prochain commit.
+3. **Repository** : historique des modifications enregistrées.
+
+```text
+Working directory
+       |
+       | git add
+       v
+Staging area
+       |
+       | git commit
+       v
+Local repository
+       |
+       | git push
+       v
+Remote repository (GitHub)
+```
+
+# 2. Installation et configuration initiale
+
+## 2.1. Installer Git
+
+Sous Windows, télécharger Git :
+
+https://git-scm.com/downloads
+
+Sous Debian ou Ubuntu :
+
+```bash
+sudo apt update
+sudo apt install git
+```
+
+Vérifier l'installation :
+
+```bash
+git --version
+```
+
+## 2.2. Configurer son identité
+
+Chaque utilisateur doit configurer son identité.
+
+```bash
+git config --global user.name "Prénom Nom"
+git config --global user.email "prenom.nom@example.com"
+```
+
+Consulter la configuration :
+
+```bash
+git config --list
+```
+
+Ces informations sont associées aux commits réalisés par l'utilisateur.
+
+## 2.3. Configurer l'éditeur
+
+Par exemple, pour Visual Studio Code :
+
+```bash
+git config --global core.editor "code --wait"
+```
+
+# 3. Créer ou récupérer un projet
+
+## 3.1. Créer un nouveau repository
+
+Se positionner dans le répertoire du projet :
+
+```bash
+cd mon_projet
+```
+
+Initialiser Git :
+
+```bash
+git init
+```
+
+Ajouter les fichiers :
+
+```bash
+git add .
+```
+
+Créer le premier commit :
+
+```bash
+git commit -m "Initial commit"
+```
+
+## 3.2. Récupérer un projet existant
+
+Si le projet existe déjà sur GitHub :
+
+```bash
+git clone https://github.com/organisation/mon_projet.git
+```
+
+Se positionner dans le projet :
+
+```bash
+cd mon_projet
+```
+
+La commande `clone` crée une copie locale du repository distant et configure automatiquement le lien avec celui-ci.
+
+## 3.3. Relier un repository local à GitHub
+
+Si le repository local existe déjà :
+
+```bash
+git remote add origin https://github.com/organisation/mon_projet.git
+```
+
+Vérifier la connexion :
+
+```bash
+git remote -v
+```
+
+Envoyer le projet :
+
+```bash
+git branch -M main
+git push -u origin main
+```
+
+# 4. Les principales commandes Git
+
+## 4.1. Vérifier l'état du projet
+
+```bash
+git status
+```
+
+Affiche :
+- les fichiers modifiés ;
+- les nouveaux fichiers ;
+- les fichiers sélectionnés pour le prochain commit ;
+- la synchronisation avec le repository distant.
+
+## 4.2. Ajouter des fichiers à la staging area
+
+Ajouter un fichier :
+
+```bash
+git add programme.R
+```
+
+Ajouter plusieurs fichiers :
+
+```bash
+git add programme1.R programme2.R
+```
+
+Ajouter toutes les modifications du répertoire :
+
+```bash
+git add .
+```
+
+Ajouter les modifications de fichiers déjà suivis, y compris les suppressions :
+
+```bash
+git add -u
+```
+
+## 4.3. Enregistrer les modifications
+
+Créer un commit :
+
+```bash
+git commit -m "Description des modifications"
+```
+
+Un commit constitue un point de sauvegarde dans l'historique du projet.
+
+Exemples :
+
+```bash
+git commit -m "Ajout du calcul des indicateurs"
+git commit -m "Correction du traitement longitudinal"
+git commit -m "Optimisation de la jointure des données"
+```
+
+Un commit doit idéalement correspondre à une modification cohérente.
+
+## 4.4. Envoyer les modifications vers GitHub
+
+```bash
+git push
+```
+
+La commande `push` transmet les commits locaux vers le repository distant.
+
+## 4.5. Récupérer les modifications des collègues
+
+```bash
+git pull
+```
+
+Cette commande récupère les modifications distantes et les intègre dans la branche locale.
+
+Il est recommandé de faire un `git pull` avant de commencer une nouvelle session de travail.
+
+## 4.6. Consulter l'historique
+
+Afficher l'historique :
+
+```bash
+git log
+```
+
+Version compacte :
+
+```bash
+git log --oneline
+```
+
+Afficher les branches et les relations entre commits :
+
+```bash
+git log --oneline --graph --all
+```
+
+## 4.7. Comparer les modifications
+
+Afficher les modifications non encore ajoutées :
+
+```bash
+git diff
+```
+
+Afficher les modifications déjà ajoutées à la staging area :
+
+```bash
+git diff --staged
+```
+
+Comparer deux commits :
+
+```bash
+git diff commit1 commit2
+```
+
+# 5. Les branches (branches)
+
+Les branches permettent de travailler sur des développements indépendants sans modifier immédiatement la branche principale.
+
+La branche principale est généralement appelée `main`.
+
+## 5.1. Afficher les branches
+
+```bash
+git branch
+```
+
+## 5.2. Créer une branche
+
+```bash
+git branch nouvelle_fonctionnalite
+```
+
+## 5.3. Changer de branche
+
+```bash
+git switch nouvelle_fonctionnalite
+```
+
+Créer et activer une branche en une commande :
+
+```bash
+git switch -c nouvelle_fonctionnalite
+```
+
+## 5.4. Fusionner une branche
+
+Revenir sur la branche principale :
+
+```bash
+git switch main
+```
+
+Récupérer les dernières modifications :
+
+```bash
+git pull
+```
+
+Fusionner la branche de développement :
+
+```bash
+git merge nouvelle_fonctionnalite
+```
+
+Envoyer le résultat sur GitHub :
+
+```bash
+git push
+```
+
+## 5.5. Supprimer une branche
+
+Après fusion :
+
+```bash
+git branch -d nouvelle_fonctionnalite
+```
+
+Supprimer une branche distante :
+
+```bash
+git push origin --delete nouvelle_fonctionnalite
+```
+
+# 6. Travailler à deux sur un même projet
+
+Imaginons un projet R organisé de la manière suivante :
+
+```text
+mon_projet/
+│
+├── README.md
+├── mon_projet.Rproj
+│
+├── R/
+│   ├── import_donnees.R
+│   ├── traitement.R
+│   ├── indicateurs.R
+│   └── fonctions.R
+│
+├── data/
+│
+├── output/
+│
+└── documentation/
+    └── rapport.qmd
+```
+
+Deux personnes travaillent sur le projet :
+
+- Personne A : responsable de l'importation et de la préparation des données.
+- Personne B : responsable des indicateurs et des analyses.
+
+Le repository GitHub est le point central de synchronisation.
+
+# 7. Scénario 1 : deux personnes travaillent sur deux programmes différents
+
+Dans ce scénario, chaque personne travaille sur un fichier distinct.
+
+Par exemple :
+
+| Personne A | Personne B |
+|---|---|
+| import_donnees.R | indicateurs.R |
+| traitement.R | rapport.qmd |
+
+Les deux personnes peuvent travailler simultanément.
+
+## 7.1. Début de journée
+
+Les deux personnes commencent par récupérer les dernières modifications :
+
+```bash
+git switch main
+git pull
+```
+
+Elles disposent ainsi de la version actualisée du projet.
+
+## 7.2. Travail de la personne A
+
+La personne A modifie :
+
+```text
+R/import_donnees.R
+R/traitement.R
+```
+
+Elle vérifie les modifications :
+
+```bash
+git status
+git diff
+```
+
+Elle sélectionne les fichiers :
+
+```bash
+git add R/import_donnees.R R/traitement.R
+```
+
+Elle crée un commit :
+
+```bash
+git commit -m "Amélioration de l'importation et du traitement"
+```
+
+Puis elle envoie ses modifications :
+
+```bash
+git push
+```
+
+## 7.3. Travail de la personne B
+
+Pendant ce temps, la personne B modifie :
+
+```text
+R/indicateurs.R
+documentation/rapport.qmd
+```
+
+Elle peut travailler sans être perturbée par les modifications locales de la personne A.
+
+Elle prépare son commit :
+
+```bash
+git add R/indicateurs.R documentation/rapport.qmd
+git commit -m "Ajout des nouveaux indicateurs"
+```
+
+### Attention : que se passe-t-il si les deux personnes font un push ?
+
+Si la personne A envoie ses modifications avant la personne B, le repository distant contient déjà les commits de A.
+
+Lorsque B tente d'envoyer ses modifications :
+
+```bash
+git push
+```
+
+Git peut refuser le push parce que le repository distant contient des commits que B ne possède pas encore.
+
+La personne B doit alors récupérer les modifications :
+
+```bash
+git pull --rebase
+```
+
+Puis envoyer ses propres commits :
+
+```bash
+git push
+```
+
+Le `rebase` repositionne les commits locaux de B après les commits récupérés depuis le repository distant.
+
+## 7.4. Fin de journée
+
+Les deux personnes ont envoyé leurs modifications.
+
+Le repository distant contient :
+
+```text
+GitHub
+│
+├── import_donnees.R       <- Modifié par A
+├── traitement.R           <- Modifié par A
+├── indicateurs.R          <- Modifié par B
+└── rapport.qmd            <- Modifié par B
+```
+
+La prochaine personne qui commence son travail doit exécuter :
+
+```bash
+git pull
+```
+
+Elle récupère ainsi les modifications de son collègue.
+
+**Conclusion :** lorsque les personnes travaillent sur des fichiers différents, les conflits sont relativement rares. Le principal risque concerne les modifications simultanées de fichiers communs, comme les fichiers de configuration ou de documentation.
+
+# 8. Scénario 2 : deux personnes travaillent sur le même programme
+
+Dans ce scénario, les deux personnes doivent modifier :
+
+```text
+R/traitement.R
+```
+
+Par exemple :
+
+- Personne A : modifie la fonction d'importation.
+- Personne B : modifie la fonction de préparation des données.
+
+Même si elles modifient des parties différentes du programme, elles travaillent sur le même fichier.
+
+## 8.1. Le problème potentiel
+
+La personne A et la personne B ont récupéré la même version initiale :
+
+```text
+traitement.R (version initiale)
+```
+
+Elles travaillent ensuite indépendamment.
+
+```text
+Personne A                     Personne B
+    |                              |
+    v                              v
+Modifie fonction A             Modifie fonction B
+    |                              |
+    v                              v
+Commit A                       Commit B
+    |                              |
+    v                              v
+Push                           Push
+```
+
+Si A envoie ses modifications en premier, B ne peut pas nécessairement envoyer directement les siennes.
+
+B doit d'abord intégrer les changements de A.
+
+## 8.2. Cas 1 : modifications dans des parties différentes du fichier
+
+Git peut fusionner automatiquement les modifications.
+
+Personne B exécute :
+
+```bash
+git pull --rebase
+```
+
+Si Git détecte que les modifications concernent des lignes différentes, il peut intégrer les deux changements automatiquement.
+
+Ensuite :
+
+```bash
+git push
+```
+
+Le fichier final contient les modifications des deux personnes.
+
+## 8.3. Cas 2 : modifications sur les mêmes lignes
+
+Si les deux personnes modifient les mêmes lignes, Git peut détecter un conflit.
+
+Exemple :
+
+```r
+<<<<<<< HEAD
+resultat <- data.table::merge(x, y, by = "id")
+=======
+resultat <- dplyr::left_join(x, y, by = "id")
+>>>>>>> commit_B
+```
+
+Les marqueurs indiquent les deux versions concurrentes :
+
+- `HEAD` : version actuellement présente dans la branche sur laquelle Git rejoue les commits.
+- `commit_B` : modification apportée par le commit en cours de réapplication.
+
+Il faut choisir la version correcte ou combiner les deux solutions.
+
+Par exemple :
+
+```r
+resultat <- data.table::merge(x, y, by = "id")
+```
+
+Après avoir corrigé le fichier :
+
+```bash
+git add R/traitement.R
+git rebase --continue
+```
+
+Si d'autres conflits apparaissent, il faut les résoudre de la même manière.
+
+Enfin :
+
+```bash
+git push
+```
+
+Pour abandonner un rebase en cours :
+
+```bash
+git rebase --abort
+```
+
+**Important :** ne jamais supprimer aveuglément les marqueurs de conflit. Il faut vérifier que le programme conserve bien la logique des deux développements.
+
+# 9. Une méthode de travail recommandée : les branches individuelles
+
+Pour limiter les risques, il est recommandé que chaque personne travaille sur sa propre branche.
+
+Exemple :
+
+```text
+                 main
+                  |
+          +-------+-------+
+          |               |
+          v               v
+      branche_A       branche_B
+          |               |
+      travail A       travail B
+          |               |
+          v               v
+        merge           merge
+          |               |
+          +-------+-------+
+                  |
+                  v
+                 main
+```
+
+## 9.1. La personne A
+
+Créer sa branche :
+
+```bash
+git switch main
+git pull
+git switch -c developpement_A
+```
+
+Travailler et enregistrer ses modifications :
+
+```bash
+git add .
+git commit -m "Développement fonction A"
+git push -u origin developpement_A
+```
+
+## 9.2. La personne B
+
+Créer sa propre branche :
+
+```bash
+git switch main
+git pull
+git switch -c developpement_B
+```
+
+Travailler et enregistrer ses modifications :
+
+```bash
+git add .
+git commit -m "Développement fonction B"
+git push -u origin developpement_B
+```
+
+## 9.3. Intégrer les développements
+
+Une fois le travail terminé, les modifications sont intégrées dans `main`.
+
+La méthode recommandée sur GitHub est de créer une *Pull Request*.
+
+Une Pull Request permet :
+
+- de visualiser les modifications ;
+- de comparer les fichiers ;
+- de discuter des changements ;
+- de vérifier le code ;
+- d'intégrer les modifications dans `main`.
+
+Après validation et fusion :
+
+```bash
+git switch main
+git pull
+```
+
+La branche principale contient maintenant les deux développements.
+
+# 10. Exemple concret : organisation d'une journée de travail à deux
+
+Voici une organisation pratique pour deux personnes travaillant sur un projet d'analyse longitudinale en R.
+
+## 08h30 – Début de journée
+
+Les deux personnes synchronisent leur repository :
+
+```bash
+git switch main
+git pull
+```
+
+Elles vérifient que leur environnement local est à jour.
+
+## 09h00 – Développement
+
+Personne A travaille sur :
+
+```text
+R/01_import_s3.R
+R/02_preparation.R
+```
+
+Personne B travaille sur :
+
+```text
+R/03_analyse_longitudinale.R
+R/04_indicateurs.R
+```
+
+Chaque personne travaille localement.
+
+## 11h00 – Premier enregistrement
+
+Personne A :
+
+```bash
+git add R/01_import_s3.R R/02_preparation.R
+git commit -m "Optimisation import S3 et préparation"
+git push
+```
+
+Personne B :
+
+```bash
+git add R/03_analyse_longitudinale.R
+git commit -m "Ajout des fonctions longitudinales"
+```
+
+B peut continuer à travailler sans envoyer immédiatement son commit.
+
+## 14h00 – Synchronisation
+
+Personne B récupère les modifications de A :
+
+```bash
+git pull --rebase
+```
+
+Puis envoie ses modifications :
+
+```bash
+git push
+```
+
+## 16h00 – Contrôle final
+
+Les deux personnes récupèrent la dernière version :
+
+```bash
+git switch main
+git pull
+```
+
+Elles vérifient le fonctionnement global du projet.
+
+Si le développement est réalisé sur des branches individuelles, cette dernière étape se fait après intégration des Pull Requests.
+
+## 16h30 – Fin de journée
+
+Chaque personne vérifie :
+
+```bash
+git status
+```
+
+L'objectif est de terminer avec un répertoire propre et sans modifications non enregistrées.
+
+# 11. Annuler ou corriger des modifications
+
+Git permet de revenir en arrière, mais il faut distinguer plusieurs situations.
+
+## 11.1. Annuler les modifications non enregistrées
+
+Pour annuler les modifications d'un fichier :
+
+```bash
+git restore programme.R
+```
+
+Attention : les modifications locales de ce fichier seront perdues.
+
+## 11.2. Retirer un fichier de la staging area
+
+```bash
+git restore --staged programme.R
+```
+
+Le fichier reste modifié dans le répertoire de travail, mais n'est plus sélectionné pour le commit.
+
+## 11.3. Annuler un commit déjà envoyé
+
+La commande recommandée pour annuler un commit partagé est :
+
+```bash
+git revert identifiant_du_commit
+```
+
+Git crée un nouveau commit qui inverse les modifications du commit ciblé.
+
+Cette méthode conserve l'historique et évite de réécrire l'historique partagé.
+
+## 11.4. Afficher l'identifiant d'un commit
+
+```bash
+git log --oneline
+```
+
+Exemple :
+
+```text
+a3f4c21 Ajout des indicateurs
+b7e2d10 Correction du traitement
+c9a1f30 Initial commit
+```
+
+Pour annuler le deuxième commit :
+
+```bash
+git revert b7e2d10
+```
+
+# 12. Le fichier .gitignore
+
+Certains fichiers ne doivent généralement pas être enregistrés dans Git.
+
+Dans un projet R, il peut s'agir de :
+
+- données volumineuses ;
+- fichiers temporaires ;
+- résultats intermédiaires ;
+- fichiers contenant des mots de passe ;
+- fichiers propres à l'environnement de chaque utilisateur.
+
+Créer un fichier `.gitignore` à la racine du projet.
+
+Exemple :
+
+```gitignore
+# Données
+data/
+*.parquet
+*.csv
+
+# Résultats
+output/
+
+# Fichiers temporaires
+*.tmp
+*.log
+.Rhistory
+.RData
+
+# Fichiers de configuration locaux
+.env
+.Renviron
+
+# Fichiers système
+.DS_Store
+Thumbs.db
+```
+
+Attention : les règles ci-dessus sont des exemples. Si certains fichiers CSV ou Parquet doivent être versionnés, il ne faut pas les exclure globalement.
+
+**Important :** `.gitignore` n'enlève pas automatiquement du suivi les fichiers déjà enregistrés dans Git.
+
+Pour arrêter de suivre un fichier sans le supprimer du disque :
+
+```bash
+git rm --cached fichier.csv
+```
+
+# 13. Les commandes essentielles : aide-mémoire
+
+| Commande | Fonction |
+|---|---|
+| `git init` | Initialiser un repository |
+| `git clone` | Copier un repository distant |
+| `git status` | Vérifier l'état du projet |
+| `git add .` | Ajouter les modifications |
+| `git commit -m "..."` | Enregistrer les modifications |
+| `git push` | Envoyer les commits |
+| `git pull` | Récupérer et intégrer les modifications |
+| `git pull --rebase` | Récupérer les modifications en rejouant les commits locaux |
+| `git fetch` | Récupérer les informations distantes sans fusionner |
+| `git diff` | Comparer les modifications |
+| `git log --oneline` | Consulter l'historique |
+| `git branch` | Afficher les branches |
+| `git switch` | Changer de branche |
+| `git switch -c` | Créer une branche |
+| `git merge` | Fusionner une branche |
+| `git rebase` | Rejouer des commits sur une autre base |
+| `git revert` | Annuler un commit par un nouveau commit |
+| `git restore` | Restaurer un fichier |
+| `git stash` | Mettre temporairement des modifications de côté |
+| `git remote -v` | Afficher les repositories distants |
+
+# 14. Bonnes pratiques pour une équipe de développement R
+
+## 14.1. Règles de collaboration
+
+1. Toujours faire un `git pull` avant de commencer une session de travail.
+2. Faire des commits réguliers.
+3. Utiliser des messages de commit explicites.
+4. Éviter de modifier simultanément les mêmes fichiers.
+5. Utiliser des branches individuelles pour les développements importants.
+6. Vérifier les différences avant chaque commit.
+7. Ne jamais envoyer de mots de passe ou de clés d'accès dans Git.
+8. Ne pas versionner les données volumineuses sans stratégie adaptée.
+9. Tester le programme avant de fusionner les modifications dans `main`.
+10. Ne jamais utiliser `git push --force` sur une branche partagée sans coordination.
+
+## 14.2. Fréquence recommandée
+
+| Opération | Fréquence |
+|---|---|
+| `git pull` | Début de session |
+| `git status` | Régulièrement |
+| `git diff` | Avant un commit |
+| `git add` | Après une modification cohérente |
+| `git commit` | Plusieurs fois par journée si nécessaire |
+| `git push` | Après un ou plusieurs commits cohérents |
+| `git pull` | Après les développements des collègues |
+
+# 15. Workflow minimal à mémoriser
+
+Pour un travail quotidien sur un projet partagé :
+
+```bash
+# 1. Récupérer les dernières modifications
+git pull
+
+# 2. Travailler sur les fichiers R
+
+# 3. Vérifier les modifications
+git status
+git diff
+
+# 4. Sélectionner les fichiers
+git add .
+
+# 5. Enregistrer les modifications
+git commit -m "Description du travail"
+
+# 6. Envoyer les modifications
+git push
+```
+
+Si le push est refusé parce qu'un collègue a envoyé des modifications entre-temps :
+
+```bash
+git pull --rebase
+
+# Résoudre les éventuels conflits
+
+git push
+```
+
+---
+
+# 16. Conclusion : quelle organisation choisir ?
+
+Pour une équipe de deux personnes travaillant sur un projet R, deux organisations sont possibles.
+
+| Situation | Organisation recommandée |
+|---|---|
+| Deux personnes travaillent sur des fichiers différents | Même branche `main`, avec synchronisation régulière |
+| Deux personnes travaillent sur des fichiers communs | Branches individuelles |
+| Développement important ou expérimental | Branche individuelle |
+| Modification simple et non conflictuelle | Commit direct sur `main`, si l'équipe l'autorise |
+| Code critique ou destiné à la production | Pull Request et validation |
+
+**Recommandation générale :**
+
+Pour un projet R utilisé par plusieurs personnes, je recommande une organisation avec :
+
+- une branche principale `main`, qui contient le code validé ;
+- une branche individuelle par personne ou par développement ;
+- des commits réguliers ;
+- des Pull Requests pour intégrer les modifications importantes.
+
+Cette organisation permet de travailler simultanément, de conserver un historique clair et de réduire les risques de conflit.
+
+Git gère les versions du code et des fichiers du projet. Il ne remplace toutefois pas un système de gestion des données : les fichiers Parquet volumineux, les données S3 et les résultats intermédiaires doivent être gérés séparément.

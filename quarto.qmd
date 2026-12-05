@@ -1,0 +1,908 @@
+---
+title: "Apprendre Quarto pour documenter et produire des analyses longitudinales"
+subtitle: "Guide pratique reproductible"
+author: "Documentation méthodologique"
+lang: fr
+date: today
+date-format: "long"
+format:
+  html:
+    theme: cosmo
+    toc: true
+    toc-depth: 3
+    number-sections: true
+    code-fold: show
+    code-tools: true
+    embed-resources: true
+    df-print: paged
+execute:
+  echo: true
+  warning: false
+  message: false
+  freeze: auto
+---
+
+# Objectifs
+
+Ce document sert à apprendre Quarto tout en construisant une documentation reproductible de processus statistiques longitudinaux. Les exemples utilisent des données simulées : aucun fichier administratif, bucket S3 ou accès externe n'est nécessaire.
+
+À la fin, vous saurez structurer un document `.qmd`, exécuter du code R, présenter des tableaux et graphiques, documenter des transformations, construire des épisodes et transitions, et organiser un projet de documentation.
+
+::: callout-tip
+**Principe directeur :** un document de production doit expliquer ce qui a été fait, pourquoi, sur quelles données, selon quelles règles et avec quels contrôles — pas seulement afficher le code et les résultats.
+:::
+
+# 1. Comprendre Quarto
+
+## 1.1 Qu'est-ce que Quarto ?
+
+Quarto est un système de publication scientifique et technique. Un fichier `.qmd` combine : - du texte Markdown ; - des blocs de code exécutables (chunks) ; - les résultats du code : tableaux, graphiques et sorties ; - des références, liens, équations et éléments de navigation.
+
+Le rendu transforme le fichier source en HTML, PDF ou Word.
+
+## 1.2 Structure minimale
+
+Un fichier Quarto commence par un en-tête YAML :
+
+``` yaml
+---
+title: "Mon document"
+format: html
+---
+```
+
+Le corps contient du Markdown et des chunks :
+
+```` markdown
+# Introduction
+
+Un paragraphe explicatif.
+
+```{r}
+1 + 1
+```
+````
+
+Le marqueur `{r}` indique que le bloc est exécuté avec R.
+
+## 1.3 Cycle de production
+
+```{mermaid}
+flowchart TD
+  A["Fichier .qmd"] --> B["Quarto"]
+  B --> C["Exécution du code R"]
+  C --> D["Tableaux et graphiques"]
+  D --> E["Document HTML / PDF / Word"]
+  E --> F["Archivage du code et des résultats"]
+```
+
+## 1.4 Commandes essentielles
+
+Depuis le terminal, dans le répertoire du projet :
+
+``` bash
+quarto check
+quarto --version
+quarto render guide_quarto_longitudinal.qmd
+quarto preview guide_quarto_longitudinal.qmd
+```
+
+Pour produire explicitement du HTML :
+
+``` bash
+quarto render guide_quarto_longitudinal.qmd --to html
+```
+
+# 2. Préparer un environnement reproductible
+
+## 2.1 Packages
+
+Les exemples utilisent `data.table`, `arrow`, `DBI`, `duckdb` et `ggplot2`.
+
+Installation à effectuer une seule fois dans la console R :
+
+```{r}
+#| eval: false
+install.packages(c("data.table", "arrow", "DBI", "duckdb", "ggplot2"))
+```
+
+Vérifier les dépendances :
+
+```{r}
+packages_requis <- c("data.table", "arrow", "DBI", "duckdb", "ggplot2")
+packages_absents <- packages_requis[
+  !vapply(packages_requis, requireNamespace, logical(1), quietly = TRUE)
+]
+if (length(packages_absents)) {
+  stop("Packages manquants : ", paste(packages_absents, collapse = ", "))
+}
+invisible(lapply(packages_requis, library, character.only = TRUE))
+```
+
+## 2.2 Paramètres et graine aléatoire
+
+La graine garantit la répétabilité de la simulation dans un environnement donné.
+
+```{r}
+set.seed(20261204)
+annee_debut <- 2015L
+annee_fin <- 2025L
+n_individus <- 1000L
+
+R.version.string
+system2("quarto", "--version", stdout = TRUE)
+```
+
+::: callout-important
+La reproductibilité ne dépend pas uniquement de `set.seed()`. Il faut également documenter les versions des packages, les paramètres, les sources et les règles de transformation.
+:::
+
+# 3. Modéliser des données longitudinales
+
+## 3.1 Distinguer les unités
+
+| Objet       | Définition                            | Exemple              |
+|-------------|---------------------------------------|----------------------|
+| Individu    | Unité statistique suivie              | `vn`                 |
+| Observation | Situation observée à une date/période | Situation annuelle   |
+| Événement   | Occurrence datée                      | Entrée en formation  |
+| Épisode     | Période continue dans un état         | Période de formation |
+| Transition  | Passage d'un état à un autre          | Formation → emploi   |
+
+Une personne peut avoir plusieurs observations, événements et épisodes.
+
+## 3.2 Schéma conceptuel
+
+```{mermaid}
+erDiagram
+  POPULATION ||--o{ OBSERVATIONS : possede
+  POPULATION ||--o{ EVENEMENTS : connait
+  POPULATION ||--o{ EPISODES : parcourt
+  POPULATION {
+    int vn
+    int annee_naissance
+    string sexe
+  }
+  OBSERVATIONS {
+    int vn
+    int annee
+    string statut
+  }
+  EVENEMENTS {
+    int vn
+    date date_evenement
+    string type_evenement
+  }
+  EPISODES {
+    int vn
+    date debut
+    date fin
+    string type_formation
+  }
+```
+
+## 3.3 Simuler une population
+
+```{r}
+library(data.table)
+
+population <- data.table(
+  vn = seq_len(n_individus),
+  annee_naissance = sample(1970:2005, n_individus, replace = TRUE),
+  sexe = sample(c("F", "M"), n_individus, replace = TRUE)
+)
+
+population[]
+```
+
+## 3.4 Construire un fichier annuel
+
+Chaque individu est observé chaque année dans cette simulation simplifiée.
+
+```{r}
+observations <- CJ(
+  vn = population$vn,
+  annee = seq(annee_debut, annee_fin)
+)
+
+observations[
+  population,
+  on = "vn",
+  `:=`(annee_naissance = i.annee_naissance, sexe = i.sexe)
+]
+
+observations[, age := annee - annee_naissance]
+
+observations[, statut := fcase(
+  age < 16, "Scolarité obligatoire",
+  age < 20, "Formation",
+  age < 25, sample(c("Formation", "Emploi"), .N, TRUE),
+  default = sample(c("Emploi", "Sans emploi", "Autre"), .N, TRUE)
+)]
+
+setorder(observations, vn, annee)
+observations[]
+```
+
+## 3.5 Contrôles structurels
+
+```{r}
+dim(observations)
+uniqueN(observations$vn)
+observations[, .N, by = annee][order(annee)]
+
+# Les combinaisons répétées individu-année
+observations[, .N, by = .(vn, annee)][N > 1]
+```
+
+Une table vide au dernier contrôle indique qu'aucune combinaison `vn`–`annee` n'est répétée.
+
+::: callout-warning
+Dans les données administratives réelles, ne supposez pas que chaque personne est observée chaque année. Distinguez absence d'observation, absence de couverture, valeur manquante et absence réelle d'événement.
+:::
+
+# 4. Manipuler les données avec data.table
+
+## 4.1 Sélection et filtrage
+
+```{r}
+observations[, .(vn, annee, statut)]
+observations[statut == "Formation"]
+observations[annee %between% c(2020, 2025)]
+```
+
+## 4.2 Agréger et calculer des proportions
+
+```{r}
+effectifs_annuels <- observations[
+  , .(effectif = uniqueN(vn)),
+  by = .(annee, statut)
+]
+
+effectifs_annuels[, part := effectif / sum(effectif), by = annee]
+effectifs_annuels[order(annee, statut)]
+```
+
+## 4.3 Décaler une observation avec shift()
+
+`shift()` permet de comparer une ligne avec la ligne précédente, à l'intérieur de chaque individu.
+
+```{r}
+observations[, statut_precedent := shift(statut), by = vn]
+
+observations[, transition := fifelse(
+  is.na(statut_precedent),
+  NA_character_,
+  paste(statut_precedent, "→", statut)
+)]
+
+observations[!is.na(transition), .N, by = transition][order(-N)]
+```
+
+## 4.4 Vérifier la continuité temporelle
+
+Un `shift()` ne garantit pas que les deux observations sont consécutives. Il faut contrôler les années :
+
+```{r}
+observations[, annee_precedente := shift(annee), by = vn]
+observations[, transition_valide :=
+  !is.na(annee_precedente) & annee == annee_precedente + 1L]
+
+transitions <- observations[
+  transition_valide == TRUE,
+  .(
+    vn,
+    annee,
+    origine = statut_precedent,
+    destination = statut
+  )
+]
+
+transitions[]
+```
+
+::: callout-tip
+Dans un fichier longitudinal, définissez explicitement la période de référence et les règles de continuité avant de calculer des transitions.
+:::
+
+# 5. Visualiser les évolutions
+
+```{r}
+library(ggplot2)
+
+ggplot(effectifs_annuels, aes(annee, effectif, colour = statut)) +
+  geom_line(linewidth = 0.8) +
+  geom_point(size = 1.5) +
+  labs(
+    title = "Évolution annuelle des effectifs par statut",
+    x = "Année", y = "Nombre d'individus", colour = "Statut"
+  ) +
+  theme_minimal()
+```
+
+Un graphique de production doit préciser la population, la période, l'unité de mesure, les exclusions et la définition des catégories. Le graphique ne remplace pas la définition méthodologique de l'indicateur.
+
+# 6. Construire des épisodes et des trajectoires
+
+## 6.1 Principe
+
+Le fichier annuel décrit un état à chaque année. Le fichier d'épisodes regroupe les années consécutives pendant lesquelles un individu reste dans le même état.
+
+Exemple :
+
+| `vn` | Début |  Fin | Statut    |
+|-----:|------:|-----:|-----------|
+|  101 |  2018 | 2020 | Formation |
+|  101 |  2021 | 2024 | Emploi    |
+|  205 |  2019 | 2022 | Formation |
+
+La règle utilisée ici est stricte : un changement de statut ou une année manquante commence un nouvel épisode.
+
+## 6.2 Identifier les ruptures
+
+```{r}
+setorder(observations, vn, annee)
+
+observations[, `:=`(
+  statut_precedent = shift(statut),
+  annee_precedente = shift(annee)
+), by = vn]
+
+observations[, debut_episode :=
+  is.na(statut_precedent) |
+  statut != statut_precedent |
+  annee != annee_precedente + 1L
+]
+
+observations[, episode := cumsum(debut_episode), by = vn]
+```
+
+## 6.3 Agréger les épisodes
+
+```{r}
+episodes <- observations[
+  ,
+  .(
+    annee_debut = min(annee),
+    annee_fin = max(annee),
+    duree_ans = .N,
+    statut = first(statut)
+  ),
+  by = .(vn, episode)
+]
+
+setorder(episodes, vn, annee_debut)
+episodes[]
+```
+
+Ici, `duree_ans` correspond au nombre d'observations annuelles consécutives. Ce n'est pas une durée calendaire exacte lorsque les dates précises de début et de fin ne sont pas connues.
+
+## 6.4 Examiner une trajectoire individuelle
+
+```{r}
+id_exemple <- 1L
+observations[vn == id_exemple, .(vn, annee, statut, transition)]
+```
+
+Représenter un échantillon de trajectoires :
+
+```{r}
+echantillon <- observations[vn %in% 1:20]
+
+ggplot(echantillon, aes(annee, factor(vn), colour = statut)) +
+  geom_point(size = 2) +
+  labs(
+    title = "Exemple de trajectoires individuelles",
+    x = "Année", y = "Identifiant individuel", colour = "Statut"
+  ) +
+  theme_minimal()
+```
+
+# 7. Stocker et lire les données avec Parquet et Arrow
+
+## 7.1 Pourquoi Parquet ?
+
+Parquet est un format de stockage en colonnes adapté aux analyses. Il permet notamment de lire uniquement les colonnes nécessaires, de compresser les données et de conserver les types de variables.
+
+## 7.2 Écrire et relire un fichier
+
+```{r}
+repertoire_parquet <- file.path("data", "parquet")
+dir.create(repertoire_parquet, recursive = TRUE, showWarnings = FALSE)
+
+fichier_observations <- file.path(repertoire_parquet, "observations.parquet")
+
+arrow::write_parquet(observations, fichier_observations)
+
+observations_parquet <- arrow::read_parquet(
+  fichier_observations,
+  as_data_frame = TRUE
+)
+
+dim(observations_parquet)
+head(observations_parquet)
+```
+
+## 7.3 Ouvrir un dataset
+
+`open_dataset()` crée une représentation d'un ensemble de fichiers Parquet sans charger immédiatement toutes les données en mémoire.
+
+```{r}
+dataset <- arrow::open_dataset(repertoire_parquet)
+dataset
+```
+
+```{r}
+resultat_arrow <- dataset |>
+  dplyr::select(vn, annee, statut) |>
+  dplyr::filter(annee >= 2020) |>
+  dplyr::collect()
+
+head(resultat_arrow)
+```
+
+::: callout-important
+`collect()` matérialise le résultat en mémoire R. Sur un grand dataset, limitez les colonnes et les lignes avant de l'appeler.
+:::
+
+# 8. Interroger les données avec DuckDB et SQL
+
+## 8.1 Pourquoi DuckDB ?
+
+DuckDB est un moteur SQL analytique embarqué. Il peut interroger directement des fichiers Parquet et effectuer des agrégations sans charger toutes les données dans un objet R.
+
+## 8.2 Connexion et requête
+
+```{r}
+con <- DBI::dbConnect(duckdb::duckdb(), dbdir = ":memory:")
+
+chemin_sql <- normalizePath(
+  fichier_observations, winslash = "/", mustWork = TRUE
+)
+
+requete <- sprintf("
+  SELECT annee, statut, COUNT(DISTINCT vn) AS effectif
+  FROM read_parquet('%s')
+  GROUP BY annee, statut
+  ORDER BY annee, statut
+", chemin_sql)
+
+resultat_sql <- DBI::dbGetQuery(con, requete)
+head(resultat_sql)
+```
+
+## 8.3 Fonction de fenêtre LAG()
+
+SQL `LAG()` donne accès à la valeur précédente dans une fenêtre ordonnée.
+
+```{r}
+requete_lag <- sprintf("
+  SELECT
+    vn,
+    annee,
+    statut,
+    LAG(statut) OVER (PARTITION BY vn ORDER BY annee) AS statut_precedent
+  FROM read_parquet('%s')
+  ORDER BY vn, annee
+", chemin_sql)
+
+resultat_lag <- DBI::dbGetQuery(con, requete_lag)
+head(resultat_lag)
+```
+
+Comme avec `shift()`, contrôlez la continuité des années avant d'interpréter le résultat comme une transition annuelle.
+
+```{r}
+DBI::dbDisconnect(con, shutdown = TRUE)
+```
+
+::: callout-tip
+Pour les volumes importants, privilégiez les opérations SQL qui réduisent les données au plus près du stockage. Ne rapatriez dans R que les résultats nécessaires.
+:::
+
+# 9. Documenter un processus statistique
+
+Cette partie constitue un modèle à adapter à chaque processus de production.
+
+## 9.1 Fiche d'identification
+
+| Élément          | Description                           |
+|------------------|---------------------------------------|
+| Identifiant      | Identifiant unique du processus       |
+| Nom              | Nom explicite                         |
+| Version          | Version du code et des règles         |
+| Responsable      | Unité ou personne responsable         |
+| Fréquence        | Annuelle, trimestrielle, mensuelle…   |
+| Date d'exécution | Date et heure                         |
+| Sources          | Fichiers, tables ou datasets d'entrée |
+| Sorties          | Fichiers et tables produits           |
+
+## 9.2 Décrire les étapes
+
+```{mermaid}
+flowchart TD
+  A["1. Sources administratives"] --> B["2. Importation"]
+  B --> C["3. Contrôles initiaux"]
+  C --> D["4. Harmonisation"]
+  D --> E["5. Construction longitudinale"]
+  E --> F["6. Contrôles de cohérence"]
+  F --> G["7. Fichiers de production"]
+  G --> H["8. Indicateurs et analyses"]
+  H --> I["9. Archivage et documentation"]
+```
+
+Pour chaque étape, documenter les entrées, variables, transformations, règles métier, contrôles, sorties et anomalies.
+
+## 9.3 Exemple de fiche de transformation
+
+| Champ     | Contenu                                         |
+|-----------|-------------------------------------------------|
+| Nom       | Construction du statut annuel                   |
+| Entrée    | Observations administratives harmonisées        |
+| Sortie    | `statut_annuel`                                 |
+| Clé       | `vn`, `annee`                                   |
+| Règle     | Situation retenue selon une priorité documentée |
+| Contrôle  | Une seule situation par individu et année       |
+| Anomalies | Situations concurrentes ou dates incohérentes   |
+
+Le texte explique la règle métier ; il ne doit pas simplement répéter le code.
+
+## 9.4 Contrôles de qualité automatisés
+
+```{r}
+controle_unicite <- observations[
+  , .N, by = .(vn, annee)
+][N > 1]
+
+controle_valeurs <- observations[
+  is.na(vn) | is.na(annee) | is.na(statut)
+]
+
+liste_controles <- data.table(
+  controle = c("Unicité individu-année", "Valeurs obligatoires"),
+  anomalies = c(nrow(controle_unicite), nrow(controle_valeurs))
+)
+
+liste_controles[, resultat :=
+  fifelse(anomalies == 0, "OK", "À examiner")]
+
+liste_controles[]
+```
+
+## 9.5 Journaliser une exécution
+
+```{r}
+journal <- data.table(
+  processus = "Construction des observations longitudinales",
+  date_execution = Sys.time(),
+  version_R = R.version.string,
+  nombre_individus = uniqueN(observations$vn),
+  nombre_observations = nrow(observations),
+  statut = "Terminé"
+)
+
+journal
+```
+
+Pour une production réelle, ajoutez la version du code, les paramètres, les chemins d'entrée et de sortie, la durée et les avertissements.
+
+# 10. Fonctionnalités Quarto utiles
+
+## 10.1 Table des matières et numérotation
+
+Dans le YAML :
+
+``` yaml
+format:
+  html:
+    toc: true
+    number-sections: true
+```
+
+## 10.2 Contrôler l'affichage du code
+
+Masquer le code :
+
+``` r
+#| echo: false
+summary(observations)
+```
+
+Afficher le code sans l'exécuter :
+
+``` r
+#| eval: false
+install.packages("data.table")
+```
+
+Exécuter le code sans l'afficher :
+
+``` r
+#| echo: false
+mean(observations$age)
+```
+
+Replier un chunk :
+
+``` r
+#| code-fold: true
+#| code-summary: "Afficher le traitement"
+summary(observations)
+```
+
+## 10.3 Onglets
+
+::: panel-tabset
+## Avec data.table
+
+``` r
+observations[, .N, by = statut]
+```
+
+## Avec SQL
+
+``` sql
+SELECT statut, COUNT(*) AS n
+FROM observations
+GROUP BY statut;
+```
+:::
+
+## 10.4 Colonnes
+
+::::: columns
+::: {.column width="50%"}
+**Méthode**
+
+- Importer
+- Harmoniser
+- Contrôler
+:::
+
+::: {.column width="50%"}
+**Résultat**
+
+- Fichier harmonisé
+- Journal de contrôle
+- Documentation
+:::
+:::::
+
+## 10.5 Références croisées
+
+```{r}
+#| label: fig-evolution
+#| fig-cap: "Effectifs annuels simulés par statut."
+ggplot(effectifs_annuels, aes(annee, effectif, colour = statut)) +
+  geom_line() +
+  theme_minimal()
+```
+
+La figure @fig-evolution présente l'évolution des effectifs par statut.
+
+## 10.6 Liens et citations
+
+Lien interne et lien externe :
+
+``` markdown
+[Revenir aux objectifs](#objectifs)
+
+[Documentation officielle de Quarto](https://quarto.org/)
+```
+
+Pour les références bibliographiques, ajouter au YAML :
+
+``` yaml
+bibliography: references.bib
+```
+
+Puis citer dans le texte avec `[@cle_bibliographique]`.
+
+# 11. Organiser un projet Quarto
+
+Pour documenter plusieurs étapes d'une chaîne de production, séparez les documents, les scripts, les données et les résultats.
+
+``` text
+proj_processus/
+│
+├── _quarto.yml
+├── index.qmd
+├── 01_sources.qmd
+├── 02_harmonisation.qmd
+├── 03_longitudinal.qmd
+├── 04_controles.qmd
+├── 05_resultats.qmd
+│
+├── R/
+│   ├── 01_import.R
+│   ├── 02_harmonisation.R
+│   └── 03_longitudinal.R
+│
+├── data/
+│   ├── raw/
+│   ├── intermediate/
+│   └── parquet/
+│
+├── results/
+│   ├── tables/
+│   ├── figures/
+│   └── logs/
+│
+└── references.bib
+```
+
+Cette arborescence est illustrative. Les données sensibles et les zones sécurisées doivent rester séparées du dossier de publication.
+
+## 11.1 Exemple de `_quarto.yml`
+
+``` yaml
+project:
+  type: website
+  output-dir: _site
+  execute-dir: project
+
+lang: fr
+
+website:
+  title: "Documentation des processus PROJECT"
+  sidebar:
+    style: docked
+    contents:
+      - index.qmd
+      - 01_sources.qmd
+      - 02_harmonisation.qmd
+      - 03_longitudinal.qmd
+      - 04_controles.qmd
+      - 05_resultats.qmd
+
+format:
+  html:
+    theme: cosmo
+    toc: true
+    number-sections: true
+
+execute:
+  freeze: auto
+  warning: false
+  message: false
+```
+
+Rendre le site :
+
+``` bash
+quarto render
+```
+
+## 11.2 Document ou site web ?
+
+| Besoin                               | Format conseillé |
+|--------------------------------------|------------------|
+| Tutoriel ou rapport autonome         | Document `.qmd`  |
+| Documentation d'un processus         | Document `.qmd`  |
+| Documentation de plusieurs processus | Site Quarto      |
+| Rapport annuel                       | Document `.qmd`  |
+| Documentation technique navigable    | Site Quarto      |
+
+Commencez par un document autonome. Un site devient pertinent lorsque plusieurs processus et niveaux de documentation doivent être reliés.
+
+# 12. Reproductibilité : renv, cache et freeze
+
+## 12.1 renv
+
+`renv` permet de gérer les versions des packages dans un projet R.
+
+``` r
+#| eval: false
+renv::init()
+renv::snapshot()
+renv::restore()
+```
+
+Le fichier `renv.lock` documente les versions des packages. Il doit être conservé avec le projet.
+
+## 12.2 Cache et freeze
+
+- `cache: true` évite parfois de réexécuter un chunk lorsque ses entrées n'ont pas changé.
+- `freeze: auto` permet à Quarto de réutiliser les résultats d'exécution des documents d'un projet lorsque leurs sources n'ont pas changé.
+
+Exemple :
+
+``` r
+#| cache: true
+resultat <- observations[, .N, by = statut]
+```
+
+Le cache ne remplace pas une gestion des versions des données. Vérifiez qu'une modification des sources entraîne la mise à jour des résultats concernés.
+
+## 12.3 Séparer calcul et présentation
+
+Pour un processus de production : - placer les fonctions métier dans `R/` ; - placer les paramètres dans un fichier dédié ; - utiliser Quarto pour expliquer et présenter le processus ; - conserver les données intermédiaires dans des formats adaptés, par exemple Parquet ; - produire des résultats et des journaux identifiables.
+
+Le document Quarto ne doit pas devenir un script monolithique contenant toute la logique de production.
+
+# 13. Modèle réutilisable de documentation d'un processus
+
+## 13.1 Informations générales
+
+- **Identifiant du processus :**
+- **Nom du processus :**
+- **Version :**
+- **Responsable :**
+- **Date de mise à jour :**
+- **Fréquence de production :**
+
+## 13.2 Objectif et périmètre
+
+Décrire le besoin statistique, la population concernée, la période de référence et les limites du processus.
+
+## 13.3 Sources de données
+
+| Source      | Format              | Période     | Clé         | Remarques   |
+|-------------|---------------------|-------------|-------------|-------------|
+| À compléter | CSV / Parquet / SQL | À compléter | À compléter | À compléter |
+
+## 13.4 Méthodologie
+
+Décrire les étapes, les règles de priorité, les traitements temporels, les conventions relatives aux valeurs manquantes et les règles de construction des épisodes et transitions.
+
+## 13.5 Contrôles
+
+| Contrôle | Règle attendue | Résultat | Statut |
+|------------------|------------------|------------------|------------------|
+| Unicité | Une ligne par clé | À compléter | À compléter |
+| Complétude | Variables obligatoires renseignées | À compléter | À compléter |
+| Cohérence temporelle | Dates et périodes cohérentes | À compléter | À compléter |
+| Cohérence longitudinale | Transitions admissibles | À compléter | À compléter |
+
+## 13.6 Résultats et fichiers produits
+
+Lister les fichiers, leur format, leur emplacement, leur période et leur rôle dans la chaîne de production.
+
+## 13.7 Historique des versions
+
+| Version | Date        | Modification         | Responsable |
+|---------|-------------|----------------------|-------------|
+| 1.0     | À compléter | Création du document | À compléter |
+
+# 14. Parcours d'apprentissage
+
+| Niveau | Compétences à maîtriser |
+|------------------------------------|------------------------------------|
+| 1 — Fondamentaux | YAML, Markdown, chunks R, rendu HTML |
+| 2 — Présentation | Tableaux, graphiques, onglets, colonnes, références |
+| 3 — Analyse longitudinale | `data.table`, transitions, épisodes, trajectoires |
+| 4 — Données volumineuses | Parquet, Arrow, DuckDB |
+| 5 — Documentation | Processus, métadonnées, contrôles, journaux |
+| 6 — Reproductibilité | `renv`, paramètres, cache, freeze |
+| 7 — Industrialisation | Sites Quarto, architecture multi-documents, automatisation |
+
+::: callout-success
+**Résultat attendu :** disposer d'une base pour créer des documents Quarto qui décrivent les données, les règles métier, les transformations, les contrôles et les conditions de reproduction d'un processus statistique longitudinal.
+:::
+
+# Annexe A. Commandes Quarto à retenir
+
+| Commande                     | Fonction                  |
+|------------------------------|---------------------------|
+| `quarto check`               | Vérifier l'environnement  |
+| `quarto --version`           | Afficher la version       |
+| `quarto render fichier.qmd`  | Rendre un document        |
+| `quarto render`              | Rendre le projet          |
+| `quarto preview fichier.qmd` | Prévisualiser un document |
+| `quarto create project`      | Créer un projet Quarto    |
+
+# Annexe B. Documentation officielle
+
+- [Quarto — documentation générale](https://quarto.org/docs/)
+- [Quarto — projets](https://quarto.org/docs/projects/quarto-projects.html)
+- [Quarto — code et exécution](https://quarto.org/docs/computations/)
+- [Quarto — options d'exécution](https://quarto.org/docs/computations/execution-options.html)
+- [Quarto — tableaux](https://quarto.org/docs/authoring/tables.html)
+- [Quarto — figures](https://quarto.org/docs/authoring/figures.html)
+- [Arrow pour R](https://arrow.apache.org/docs/r/)
+- [DuckDB pour R](https://duckdb.org/docs/stable/clients/r.html)
+- [data.table](https://rdatatable.gitlab.io/data.table/)
+
+------------------------------------------------------------------------
+
+*Fin du guide. Les données de démonstration sont simulées et générées lors de l'exécution du document.*

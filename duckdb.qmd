@@ -1,0 +1,1069 @@
+---
+title: "DuckDB pour la transformation longitudinale de registres administratifs"
+author: "Working notes"
+lang: en
+format:
+  html:
+    css: styles.css
+    toc: true
+    toc-depth: 3
+    number-sections: false
+    code-fold: false
+  docx:
+    toc: true
+    number-sections: true
+editor:
+  markdown:
+    wrap: 115
+---
+
+# Data management avec `duckDB`
+
+DuckDB est un système de gestion de bases de données analytiques (OLAP), particulièrement adapté au traitement de
+grands volumes de données stockés dans des fichiers CSV et Parquet.
+
+Dans le contexte de la transformation longitudinale de registres administratifs, DuckDB permet notamment de :
+
+- lire et interroger de grands fichiers sans charger systématiquement toutes les données en mémoire ;
+
+- harmoniser des variables provenant de différentes sources ;
+
+- combiner des registres annuels ;
+
+- reconstruire les trajectoires individuelles ;
+
+- identifier les transitions et les événements ;
+
+- produire des fichiers Parquet optimisés.
+
+Ce document présente les principales commandes DuckDB utilisables depuis R avec les packages `DBI` et `duckdb`.
+
+# 1. Connexion et gestion de la base de données
+
+Les principales fonctions R pour communiquer avec DuckDB sont les suivantes.
+
+| Fonction R        | Description                                                   |
+|-------------------|---------------------------------------------------------------|
+| `dbConnect()`     | Ouvre une connexion DuckDB                                    |
+| `dbDisconnect()`  | Ferme la connexion                                            |
+| `dbExecute()`     | Exécute une instruction SQL sans retourner de tableau         |
+| `dbGetQuery()`    | Exécute une requête et retourne un data frame R               |
+| `dbSendQuery()`   | Envoie une requête sans récupérer immédiatement les résultats |
+| `dbFetch()`       | Récupère les résultats d'une requête                          |
+| `dbClearResult()` | Libère les ressources associées au résultat                   |
+| `dbListTables()`  | Liste les tables disponibles                                  |
+| `dbListFields()`  | Liste les colonnes d'une table                                |
+| `dbExistsTable()` | Vérifie l'existence d'une table                               |
+| `dbRemoveTable()` | Supprime une table                                            |
+
+## 1.1 Ouvrir une connexion
+
+``` {.r .nonexec}
+library(DBI)
+library(duckdb)
+
+con <- dbConnect(
+  duckdb(),
+  dbdir = "longitudinal.duckdb"
+)
+```
+
+Une base de données temporaire en mémoire peut également être utilisée :
+
+``` {.r .nonexec}
+con <- dbConnect(duckdb(), dbdir = ":memory:")
+```
+
+## 1.2 Exécuter une requête
+
+``` {.r .nonexec}
+result <- dbGetQuery(con, "
+  SELECT *
+  FROM read_parquet('data.parquet')
+  LIMIT 10
+")
+```
+
+`dbGetQuery()` retourne un data frame R.
+
+En revanche, `dbExecute()` est utilisé pour les instructions qui ne nécessitent pas de retourner un tableau.
+
+``` {.r .nonexec}
+dbExecute(con, "
+  CREATE TABLE my_table AS
+  SELECT *
+  FROM read_parquet('data.parquet')
+")
+```
+
+## 1.3 Fermer la connexion
+
+``` {.r .nonexec}
+dbDisconnect(con, shutdown = TRUE)
+```
+
+# 2. Lecture et écriture des données
+
+DuckDB peut interroger directement les fichiers CSV et Parquet.
+
+| Commande SQL              | Description                                   |
+|---------------------------|-----------------------------------------------|
+| `read_csv()`              | Lit un fichier CSV                            |
+| `read_csv_auto()`         | Détecte automatiquement la structure d'un CSV |
+| `read_parquet()`          | Lit un fichier Parquet                        |
+| `COPY ... TO`             | Exporte les résultats                         |
+| `CREATE TABLE AS`         | Crée une table à partir d'une requête         |
+| `CREATE TEMP TABLE`       | Crée une table temporaire                     |
+| `CREATE VIEW`             | Crée une vue                                  |
+| `CREATE OR REPLACE TABLE` | Crée ou remplace une table                    |
+
+## 2.1 Lire un fichier Parquet
+
+``` {.r .nonexec}
+dbGetQuery(con, "
+  SELECT *
+  FROM read_parquet('data.parquet')
+  LIMIT 10
+")
+```
+
+Lire plusieurs fichiers Parquet :
+
+``` {.r .nonexec}
+dbGetQuery(con, "
+  SELECT *
+  FROM read_parquet('data/*.parquet')
+  LIMIT 10
+")
+```
+
+## 2.2 Lire un fichier CSV
+
+``` {.r .nonexec}
+dbGetQuery(con, "
+  SELECT *
+  FROM read_csv_auto('data.csv')
+  LIMIT 10
+")
+```
+
+## 2.3 Créer une table
+
+``` {.r .nonexec}
+dbExecute(con, "
+  CREATE TABLE education AS
+  SELECT *
+  FROM read_parquet('education.parquet')
+")
+```
+
+## 2.4 Écrire un fichier Parquet
+
+``` {.r .nonexec}
+dbExecute(con, "
+  COPY (
+    SELECT *
+    FROM education
+  )
+  TO 'output.parquet'
+  (FORMAT PARQUET)
+")
+```
+
+## 2.5 Écrire un dataset partitionné
+
+``` {.r .nonexec}
+dbExecute(con, "
+  COPY (
+    SELECT *
+    FROM education
+  )
+  TO 'output'
+  (
+    FORMAT PARQUET,
+    PARTITION_BY (e_year)
+  )
+")
+```
+
+La partition permet d'organiser les données en fonction d'une ou plusieurs variables, par exemple l'année
+d'observation.
+
+# 3. Sélection, filtrage et tri
+
+| Commande SQL | Description                                 |
+|--------------|---------------------------------------------|
+| `SELECT`     | Sélectionne des variables                   |
+| `WHERE`      | Filtre les observations                     |
+| `DISTINCT`   | Élimine les doublons                        |
+| `ORDER BY`   | Trie les observations                       |
+| `LIMIT`      | Limite le nombre de lignes                  |
+| `OFFSET`     | Ignore un nombre de lignes                  |
+| `QUALIFY`    | Filtre après le calcul des window functions |
+| `DESCRIBE`   | Affiche la structure d'une table            |
+| `COUNT(*)`   | Compte les observations                     |
+
+## 3.1 Sélectionner des variables
+
+``` {.r .nonexec}
+dbGetQuery(con, "
+  SELECT
+    vn,
+    e_year,
+    e_educType3
+  FROM education
+  LIMIT 10
+")
+```
+
+## 3.2 Filtrer les observations
+
+``` {.r .nonexec}
+dbGetQuery(con, "
+  SELECT *
+  FROM education
+  WHERE e_year >= 2016
+")
+```
+
+## 3.3 Trier les observations
+
+``` {.r .nonexec}
+dbGetQuery(con, "
+  SELECT *
+  FROM education
+  ORDER BY vn, e_year
+")
+```
+
+## 3.4 Identifier les doublons
+
+``` {.r .nonexec}
+dbGetQuery(con, "
+  SELECT
+    vn,
+    e_year,
+    COUNT(*) AS n
+  FROM education
+  GROUP BY vn, e_year
+  HAVING COUNT(*) > 1
+")
+```
+
+# 4. Regroupement et agrégation
+
+| Commande SQL          | Description                         |
+|-----------------------|-------------------------------------|
+| `GROUP BY`            | Regroupe les observations           |
+| `HAVING`              | Filtre les groupes                  |
+| `COUNT()`             | Compte les observations             |
+| `COUNT(DISTINCT ...)` | Compte les valeurs distinctes       |
+| `SUM()`               | Calcule une somme                   |
+| `AVG()`               | Calcule une moyenne                 |
+| `MIN()`               | Calcule un minimum                  |
+| `MAX()`               | Calcule un maximum                  |
+| `FIRST()`             | Retourne une première valeur        |
+| `LAST()`              | Retourne une dernière valeur        |
+| `STRING_AGG()`        | Concatène des chaînes de caractères |
+| `LIST()`              | Construit une liste de valeurs      |
+
+## 4.1 Nombre d'observations par individu
+
+``` {.r .nonexec}
+dbGetQuery(con, "
+  SELECT
+    vn,
+    COUNT(*) AS n_records,
+    MIN(e_year) AS first_year,
+    MAX(e_year) AS last_year
+  FROM education
+  GROUP BY vn
+")
+```
+
+## 4.2 Nombre d'individus par année et type de formation
+
+``` {.r .nonexec}
+dbGetQuery(con, "
+  SELECT
+    e_year,
+    e_educType3,
+    COUNT(DISTINCT vn) AS n
+  FROM education
+  GROUP BY e_year, e_educType3
+  ORDER BY e_year, e_educType3
+")
+```
+
+# 5. Window functions : le cœur du traitement longitudinal
+
+Les window functions permettent de comparer les observations d'un même individu dans le temps.
+
+Elles sont particulièrement importantes pour reconstruire des trajectoires individuelles et identifier les
+transitions.
+
+| Fonction         | Description                   | Application longitudinale                         |
+|------------------|-------------------------------|---------------------------------------------------|
+| `ROW_NUMBER()`   | Numérote les observations     | Identifier la première et la dernière observation |
+| `RANK()`         | Classe les observations       | Classement temporel                               |
+| `DENSE_RANK()`   | Classe sans sauts             | Classement des périodes                           |
+| `LAG()`          | Récupère la valeur précédente | Identifier un changement d'état                   |
+| `LEAD()`         | Récupère la valeur suivante   | Identifier une transition future                  |
+| `FIRST_VALUE()`  | Première valeur de la fenêtre | État initial                                      |
+| `LAST_VALUE()`   | Dernière valeur de la fenêtre | État final                                        |
+| `NTH_VALUE()`    | Valeur à une position donnée  | Extraction d'une observation                      |
+| `NTILE()`        | Divise en groupes             | Construction de catégories                        |
+| `SUM() OVER()`   | Somme sur une fenêtre         | Calcul cumulatif                                  |
+| `COUNT() OVER()` | Compte sur une fenêtre        | Nombre d'observations                             |
+| `MIN() OVER()`   | Minimum sur une fenêtre       | Première période                                  |
+| `MAX() OVER()`   | Maximum sur une fenêtre       | Dernière période                                  |
+
+La structure fondamentale est :
+
+``` {.r .nonexec}
+OVER (
+  PARTITION BY vn
+  ORDER BY e_year
+)
+```
+
+- `PARTITION BY vn` : traite séparément chaque individu.
+
+- `ORDER BY e_year` : ordonne les observations chronologiquement.
+
+## 5.1 Numéroter les observations individuelles
+
+``` {.r .nonexec}
+dbGetQuery(con, "
+  SELECT
+    *,
+    ROW_NUMBER() OVER (
+      PARTITION BY vn
+      ORDER BY e_year
+    ) AS row_num
+  FROM education
+")
+```
+
+## 5.2 Identifier la première et la dernière observation
+
+``` {.r .nonexec}
+dbGetQuery(con, "
+  SELECT
+    *,
+    ROW_NUMBER() OVER (
+      PARTITION BY vn
+      ORDER BY e_year
+    ) AS first_record,
+
+    ROW_NUMBER() OVER (
+      PARTITION BY vn
+      ORDER BY e_year DESC
+    ) AS last_record
+
+  FROM education
+")
+```
+
+La première observation est caractérisée par `first_record = 1` et la dernière par `last_record = 1`.
+
+## 5.3 Récupérer l'état précédent avec LAG()
+
+``` {.r .nonexec}
+dbGetQuery(con, "
+  SELECT
+    vn,
+    e_year,
+    e_educType3,
+
+    LAG(e_educType3) OVER (
+      PARTITION BY vn
+      ORDER BY e_year
+    ) AS previous_type
+
+  FROM education
+")
+```
+
+## 5.4 Récupérer l'état suivant avec LEAD()
+
+``` {.r .nonexec}
+dbGetQuery(con, "
+  SELECT
+    vn,
+    e_year,
+    e_educType3,
+
+    LEAD(e_educType3) OVER (
+      PARTITION BY vn
+      ORDER BY e_year
+    ) AS next_type
+
+  FROM education
+")
+```
+
+## 5.5 Identifier les changements de formation
+
+``` {.r .nonexec}
+dbGetQuery(con, "
+  WITH previous AS (
+    SELECT
+      *,
+      LAG(e_educType3) OVER (
+        PARTITION BY vn
+        ORDER BY e_year
+      ) AS previous_type
+    FROM education
+  )
+
+  SELECT
+    *,
+    CASE
+      WHEN previous_type IS NULL THEN 0
+      WHEN e_educType3 IS DISTINCT FROM previous_type THEN 1
+      ELSE 0
+    END AS type_change
+
+  FROM previous
+")
+```
+
+`IS DISTINCT FROM` permet de comparer deux valeurs en tenant compte des valeurs NULL.
+
+## 5.6 Calculer une somme cumulative
+
+``` {.r .nonexec}
+dbGetQuery(con, "
+  SELECT
+    vn,
+    e_year,
+    value,
+
+    SUM(value) OVER (
+      PARTITION BY vn
+      ORDER BY e_year
+      ROWS BETWEEN UNBOUNDED PRECEDING
+      AND CURRENT ROW
+    ) AS cumulative_value
+
+  FROM education
+")
+```
+
+## 5.7 Définir des fenêtres temporelles
+
+DuckDB distingue notamment :
+
+- `ROWS` : fenêtre définie par le nombre de lignes ;
+
+- `RANGE` : fenêtre définie par les valeurs de la variable de tri.
+
+Exemple :
+
+``` {.r .nonexec}
+SUM(value) OVER (
+  PARTITION BY vn
+  ORDER BY e_year
+  ROWS BETWEEN 2 PRECEDING AND CURRENT ROW
+)
+```
+
+Cette fenêtre calcule une somme sur les trois observations précédentes et courantes.
+
+**Attention :** les window functions nécessitent un ordre déterministe. Si un individu possède plusieurs
+observations dans une même année, il faut ajouter une variable de tri secondaire, par exemple `e_impdate`.
+
+# 6. Jointures et combinaison de registres
+
+Les jointures sont essentielles pour harmoniser et intégrer différentes sources administratives.
+
+| Commande SQL        | Description                                         |
+|---------------------|-----------------------------------------------------|
+| `INNER JOIN`        | Conserve les correspondances                        |
+| `LEFT JOIN`         | Conserve toutes les lignes de la table gauche       |
+| `RIGHT JOIN`        | Conserve toutes les lignes de la table droite       |
+| `FULL OUTER JOIN`   | Conserve les lignes des deux tables                 |
+| `CROSS JOIN`        | Produit cartésien                                   |
+| `SEMI JOIN`         | Conserve les lignes avec correspondance             |
+| `ANTI JOIN`         | Conserve les lignes sans correspondance             |
+| `UNION ALL`         | Combine les lignes en conservant les doublons       |
+| `UNION`             | Combine les lignes en éliminant les doublons        |
+| `UNION ALL BY NAME` | Combine les tables en alignant les colonnes par nom |
+
+## 6.1 Jointure entre deux registres
+
+``` {.r .nonexec}
+dbGetQuery(con, "
+  SELECT
+    a.vn,
+    a.e_year,
+    a.e_educType3,
+    b.employment_status
+
+  FROM education a
+
+  LEFT JOIN employment b
+    ON a.vn = b.vn
+    AND a.e_year = b.e_year
+")
+```
+
+## 6.2 Identifier les individus sans correspondance
+
+``` {.r .nonexec}
+dbGetQuery(con, "
+  SELECT *
+  FROM education
+
+  ANTI JOIN employment
+    ON education.vn = employment.vn
+")
+```
+
+## 6.3 Combiner plusieurs registres annuels
+
+``` {.r .nonexec}
+dbGetQuery(con, "
+  SELECT * FROM register_2024
+
+  UNION ALL BY NAME
+
+  SELECT * FROM register_2025
+")
+```
+
+`UNION ALL BY NAME` est particulièrement utile lorsque les registres annuels présentent des structures légèrement
+différentes.
+
+Les colonnes sont alignées par leur nom ; les colonnes absentes sont complétées par NULL.
+
+# 7. Transformation et recodification des variables
+
+| Fonction SQL       | Description                                     |
+|--------------------|-------------------------------------------------|
+| `CASE WHEN`        | Recodification conditionnelle                   |
+| `COALESCE()`       | Premier élément non NULL                        |
+| `NULLIF()`         | Transforme une valeur en NULL                   |
+| `CAST()`           | Convertit un type                               |
+| `TRY_CAST()`       | Convertit sans produire d'erreur en cas d'échec |
+| `CONCAT()`         | Concatène des chaînes                           |
+| `REPLACE()`        | Remplace des caractères                         |
+| `TRIM()`           | Supprime les espaces externes                   |
+| `UPPER()`          | Convertit en majuscules                         |
+| `LOWER()`          | Convertit en minuscules                         |
+| `REGEXP_REPLACE()` | Remplace selon une expression régulière         |
+| `EXTRACT()`        | Extrait une composante de date                  |
+
+## 7.1 Recodification conditionnelle
+
+``` {.r .nonexec}
+dbGetQuery(con, "
+  SELECT
+    vn,
+    e_educType3,
+
+    CASE
+      WHEN e_educType3 IN ('A', 'B') THEN 1
+      WHEN e_educType3 IN ('C', 'D') THEN 2
+      ELSE NULL
+    END AS educ_group
+
+  FROM education
+")
+```
+
+## 7.2 Gestion des valeurs manquantes
+
+``` {.r .nonexec}
+dbGetQuery(con, "
+  SELECT
+    vn,
+    COALESCE(e_educType3, 'UNKNOWN') AS educ_type
+  FROM education
+")
+```
+
+## 7.3 Conversion des types
+
+``` {.r .nonexec}
+dbGetQuery(con, "
+  SELECT
+    vn,
+    CAST(e_year AS INTEGER) AS e_year
+  FROM education
+")
+```
+
+## 7.4 Conversion sécurisée
+
+``` {.r .nonexec}
+dbGetQuery(con, "
+  SELECT
+    TRY_CAST(e_year AS INTEGER) AS e_year
+  FROM education
+")
+```
+
+# 8. CTE et organisation des transformations
+
+Les Common Table Expressions (CTE) permettent de structurer les transformations complexes.
+
+| Commande            | Description                           |
+|---------------------|---------------------------------------|
+| `WITH`              | Définit une CTE                       |
+| `WITH RECURSIVE`    | Définit une CTE récursive             |
+| Sous-requête        | Exécute une requête imbriquée         |
+| `CREATE TEMP TABLE` | Crée une table temporaire             |
+| `CREATE TABLE AS`   | Matérialise le résultat d'une requête |
+
+## 8.1 Construire une variable intermédiaire
+
+``` {.r .nonexec}
+dbGetQuery(con, "
+  WITH previous AS (
+    SELECT
+      *,
+      LAG(e_educType3) OVER (
+        PARTITION BY vn
+        ORDER BY e_year
+      ) AS previous_type
+    FROM education
+  )
+
+  SELECT
+    *,
+    CASE
+      WHEN previous_type IS NULL THEN 0
+      WHEN e_educType3 IS DISTINCT FROM previous_type THEN 1
+      ELSE 0
+    END AS type_change
+
+  FROM previous
+")
+```
+
+## 8.2 Organiser plusieurs étapes
+
+``` {.r .nonexec}
+dbGetQuery(con, "
+  WITH base AS (
+    SELECT
+      vn,
+      e_year,
+      e_educType3
+    FROM education
+    WHERE e_year >= 2016
+  ),
+
+  previous AS (
+    SELECT
+      *,
+      LAG(e_educType3) OVER (
+        PARTITION BY vn
+        ORDER BY e_year
+      ) AS previous_type
+    FROM base
+  ),
+
+  events AS (
+    SELECT
+      *,
+      CASE
+        WHEN previous_type IS NULL THEN 'Entry'
+        WHEN e_educType3 IS DISTINCT FROM previous_type THEN 'Change'
+        ELSE 'Continuation'
+      END AS event_type
+    FROM previous
+  )
+
+  SELECT *
+  FROM events
+")
+```
+
+# 9. Identification des événements et des trajectoires longitudinales
+
+Ce groupe de commandes est particulièrement important pour construire :
+
+- un fichier longitudinal de la formation ;
+
+- un fichier d'événements liés à l'entrée sur le marché du travail ;
+
+- des indicateurs de transitions entre états ;
+
+- des périodes de présence et d'absence dans les registres.
+
+| Fonction            | Application                                   |
+|---------------------|-----------------------------------------------|
+| `LAG()`             | Identifie l'état précédent                    |
+| `LEAD()`            | Identifie l'état suivant                      |
+| `ROW_NUMBER()`      | Numérote les observations                     |
+| `DATE_DIFF()`       | Calcule la différence entre deux dates        |
+| `DATE_TRUNC()`      | Agrège par période                            |
+| `GENERATE_SERIES()` | Génère une séquence de valeurs                |
+| `QUALIFY`           | Filtre sur les window functions               |
+| `IS DISTINCT FROM`  | Compare des valeurs en tenant compte des NULL |
+
+## 9.1 Identifier les entrées, sorties et changements
+
+``` {.r .nonexec}
+dbGetQuery(con, "
+  WITH events AS (
+    SELECT
+      *,
+      LAG(e_educType3) OVER w AS previous_type,
+      LEAD(e_educType3) OVER w AS next_type
+
+    FROM education
+
+    WINDOW w AS (
+      PARTITION BY vn
+      ORDER BY e_year
+    )
+  )
+
+  SELECT
+    *,
+
+    CASE
+      WHEN previous_type IS NULL THEN 'Entry'
+      WHEN next_type IS NULL THEN 'Exit'
+      WHEN e_educType3 IS DISTINCT FROM previous_type THEN 'Change'
+      ELSE 'Continuation'
+    END AS event_type
+
+  FROM events
+")
+```
+
+Cette classification est illustrative : pour distinguer une véritable entrée dans le système d'une simple première
+observation disponible, il faut également tenir compte de la couverture temporelle du registre.
+
+## 9.2 Éliminer les doublons en conservant la dernière observation
+
+``` {.r .nonexec}
+dbGetQuery(con, "
+  SELECT *
+  FROM education
+
+  QUALIFY ROW_NUMBER() OVER (
+    PARTITION BY vn, e_year
+    ORDER BY e_impdate DESC
+  ) = 1
+")
+```
+
+## 9.3 Générer une séquence annuelle
+
+``` {.r .nonexec}
+dbGetQuery(con, "
+  SELECT *
+  FROM generate_series(
+    2016,
+    2025,
+    1
+  ) AS t(year)
+")
+```
+
+## 9.4 Calculer une durée entre deux dates
+
+``` {.r .nonexec}
+dbGetQuery(con, "
+  SELECT
+    vn,
+    DATE_DIFF('day', start_date, end_date) AS duration_days
+  FROM events
+")
+```
+
+# 10. Contrôle et optimisation des performances
+
+DuckDB dispose de plusieurs commandes pour analyser les requêtes et contrôler les ressources utilisées.
+
+| Commande              | Description                                         |
+|-----------------------|-----------------------------------------------------|
+| `EXPLAIN`             | Affiche le plan d'exécution                         |
+| `EXPLAIN ANALYZE`     | Exécute la requête et mesure ses performances       |
+| `DESCRIBE`            | Affiche la structure d'une table                    |
+| `SUMMARIZE`           | Produit des statistiques descriptives               |
+| `PRAGMA table_info()` | Affiche les informations sur les colonnes           |
+| `SET memory_limit`    | Définit la limite de mémoire                        |
+| `SET threads`         | Définit le nombre de threads                        |
+| `SET temp_directory`  | Définit le répertoire temporaire                    |
+| `CHECKPOINT`          | Consolide les modifications dans la base de données |
+
+## 10.1 Configurer les ressources
+
+``` {.r .nonexec}
+dbExecute(con, "SET memory_limit = '48GB'")
+
+dbExecute(con, "SET threads = 8")
+
+dbExecute(con, "
+  SET temp_directory = '/data/duckdb_tmp'
+")
+```
+
+Les valeurs doivent être adaptées aux ressources disponibles sur la machine.
+
+## 10.2 Analyser une requête
+
+``` {.r .nonexec}
+dbGetQuery(con, "
+  EXPLAIN ANALYZE
+
+  SELECT
+    vn,
+    LAG(e_educType3) OVER (
+      PARTITION BY vn
+      ORDER BY e_year
+    ) AS previous_type
+
+  FROM education
+")
+```
+
+`EXPLAIN ANALYZE` permet notamment d'identifier les opérations coûteuses et les éventuels goulots d'étranglement.
+
+# 11. Fonctions R pour interagir avec DuckDB
+
+En complément des commandes SQL, les fonctions du package `DBI` sont essentielles.
+
+| Fonction R        | Utilisation                            |
+|-------------------|----------------------------------------|
+| `dbConnect()`     | Connexion                              |
+| `dbDisconnect()`  | Déconnexion                            |
+| `dbExecute()`     | Exécution SQL                          |
+| `dbGetQuery()`    | Récupération d'un résultat             |
+| `dbSendQuery()`   | Envoi d'une requête                    |
+| `dbFetch()`       | Récupération progressive des résultats |
+| `dbClearResult()` | Libération des ressources              |
+| `dbWriteTable()`  | Écriture d'un data frame dans DuckDB   |
+| `dbReadTable()`   | Lecture d'une table dans R             |
+| `dbAppendTable()` | Ajout de lignes                        |
+| `dbExistsTable()` | Vérification d'une table               |
+| `dbRemoveTable()` | Suppression d'une table                |
+| `dbListTables()`  | Liste des tables                       |
+
+## 11.1 Différence entre dbGetQuery() et dbExecute()
+
+``` {.r .nonexec}
+# Retourne un data frame R
+d <- dbGetQuery(con, "
+  SELECT *
+  FROM education
+  LIMIT 100
+")
+```
+
+``` {.r .nonexec}
+# Crée une table dans DuckDB
+dbExecute(con, "
+  CREATE TABLE education_subset AS
+  SELECT *
+  FROM education
+  WHERE e_year >= 2020
+")
+```
+
+Pour les grands datasets, il est préférable d'effectuer les transformations dans DuckDB et de ne transférer vers R
+que les résultats nécessaires.
+
+# 12. Répertoire des commandes à apprendre en priorité
+
+Pour un projet de transformation longitudinale de registres administratifs, je recommande l'ordre suivant.
+
+## Priorité 1 : fondamentaux
+
+- `SELECT`
+
+- `WHERE`
+
+- `GROUP BY`
+
+- `HAVING`
+
+- `ORDER BY`
+
+- `CASE WHEN`
+
+- `CAST`
+
+- `COALESCE`
+
+- `JOIN`
+
+- `UNION ALL`
+
+- `read_parquet()`
+
+- `COPY`
+
+## Priorité 2 : analyse longitudinale
+
+- `PARTITION BY`
+
+- `LAG()`
+
+- `LEAD()`
+
+- `ROW_NUMBER()`
+
+- `RANK()`
+
+- `FIRST_VALUE()`
+
+- `LAST_VALUE()`
+
+- `SUM() OVER()`
+
+- `COUNT() OVER()`
+
+- `QUALIFY`
+
+## Priorité 3 : organisation des pipelines
+
+- `WITH`
+
+- `WITH RECURSIVE`
+
+- `CREATE TABLE AS`
+
+- `CREATE TEMP TABLE`
+
+- `CREATE VIEW`
+
+- `UNION ALL BY NAME`
+
+- `ANTI JOIN`
+
+- `SEMI JOIN`
+
+## Priorité 4 : gestion et optimisation
+
+- `EXPLAIN`
+
+- `EXPLAIN ANALYZE`
+
+- `memory_limit`
+
+- `threads`
+
+- `temp_directory`
+
+- `CHECKPOINT`
+
+- `PARTITION_BY`
+
+# 13. Documentation officielle
+
+Les ressources principales pour approfondir DuckDB :
+
+- [Window Functions](https://duckdb.org/docs/stable/sql/functions/window_functions) : fonctions temporelles et
+  longitudinales.
+
+- [SELECT](https://duckdb.org/docs/stable/sql/query_syntax/select.html) : syntaxe des requêtes.
+
+- [Parquet](https://duckdb.org/docs/stable/data/parquet/overview) : lecture et écriture des fichiers Parquet.
+
+- [CSV](https://duckdb.org/docs/stable/data/csv/overview) : importation des fichiers CSV.
+
+- [DBI pour R](https://dbi.r-dbi.org/) : interface entre R et les bases de données.
+
+- [DuckDB pour R](https://duckdb.org/docs/stable/clients/r.html) : documentation du package DuckDB.
+
+# 14. Architecture recommandée pour une pipeline longitudinale
+
+Pour un projet de transformation annuelle de registres administratifs, une architecture possible est la suivante :
+
+``` {.r .nonexec}
+# 1. Connexion
+library(DBI)
+library(duckdb)
+
+con <- dbConnect(
+  duckdb(),
+  dbdir = "longitudinal.duckdb"
+)
+
+# 2. Lecture des registres
+dbExecute(con, "
+  CREATE OR REPLACE TABLE education AS
+  SELECT *
+  FROM read_parquet('Data/parquet/*.parquet')
+")
+
+# 3. Harmonisation et préparation
+dbExecute(con, "
+  CREATE OR REPLACE TABLE education_clean AS
+  SELECT
+    vn,
+    CAST(e_year AS INTEGER) AS e_year,
+    CAST(e_educType3 AS VARCHAR) AS e_educType3
+  FROM education
+")
+
+# 4. Construction des trajectoires
+dbExecute(con, "
+  CREATE OR REPLACE TABLE education_long AS
+  SELECT
+    *,
+    LAG(e_educType3) OVER (
+      PARTITION BY vn
+      ORDER BY e_year
+    ) AS previous_type
+  FROM education_clean
+")
+
+# 5. Identification des événements
+dbExecute(con, "
+  CREATE OR REPLACE TABLE education_events AS
+  SELECT
+    *,
+    CASE
+      WHEN previous_type IS NULL THEN 'Entry'
+      WHEN e_educType3 IS DISTINCT FROM previous_type THEN 'Change'
+      ELSE 'Continuation'
+    END AS event_type
+  FROM education_long
+")
+
+# 6. Exportation
+dbExecute(con, "
+  COPY (
+    SELECT *
+    FROM education_long
+  )
+  TO 'Output/education_long.parquet'
+  (FORMAT PARQUET)
+")
+
+# 7. Déconnexion
+dbDisconnect(con, shutdown = TRUE)
+```
+
+Cette architecture constitue un exemple de pipeline. Dans un environnement de production, il faudra notamment
+définir les règles de gestion des doublons, les critères de tri secondaires, les contrôles de qualité et les règles
+métier qui déterminent les événements.
+
+# Conclusion
+
+Pour la gestion de grands registres administratifs et la construction de fichiers longitudinaux, les
+fonctionnalités les plus importantes de DuckDB sont :
+
+1.  **Lecture et écriture** : `read_parquet()`, `read_csv_auto()`, `COPY`.
+
+2.  **Manipulation** : `SELECT`, `WHERE`, `GROUP BY`, `CASE WHEN`.
+
+3.  **Intégration** : `JOIN`, `UNION ALL BY NAME`.
+
+4.  **Analyse longitudinale** : `LAG()`, `LEAD()`, `ROW_NUMBER()`, `PARTITION BY`.
+
+5.  **Organisation des transformations** : `WITH`, `CREATE TABLE AS`.
+
+6.  **Optimisation** : `EXPLAIN ANALYZE`, `memory_limit`, `threads`.
+
+DuckDB peut ainsi constituer le moteur principal de traitement des données longitudinales, tandis que R assure
+l'orchestration des pipelines, les contrôles et les analyses statistiques.
