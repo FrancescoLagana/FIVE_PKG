@@ -1,5 +1,5 @@
 ---
-title: "Fiches techniques sur cinq librairies à apprendre"
+title: "Fiches techniques sur cinq librairies pour la migration"
 format:
   html:
     toc: false
@@ -7,9 +7,9 @@ format:
 
 Librairies qu'il faut connaitre pour maîtriser le travail sur des grandes bases de données longitudinales (out-of core processing, version control et documentation)
 
+- [Migrer à l'aide de l'IA](IA_assisted_dev.html)
 - [duckdb: travail avec le language SQL](duckdb.html)
 - [DBI: intéraction entre R et duckdb](DBI.html)
 - [S3: stockage des données](S3_arrow.html)
 - [Git: version control](Git.html)
 - [Quarto: documentation interactive](quarto.html)
-

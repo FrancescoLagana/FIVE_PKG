@@ -1,0 +1,2041 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="fr" xml:lang="fr"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.10.20">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>Guide pratique : utilisationde l’intelligence artificielle dans les projets de programmation</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="IA_assisted_dev_files/libs/clipboard/clipboard.min.js"></script>
+<script src="IA_assisted_dev_files/libs/quarto-html/quarto.js" type="module"></script>
+<script src="IA_assisted_dev_files/libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="IA_assisted_dev_files/libs/quarto-html/popper.min.js"></script>
+<script src="IA_assisted_dev_files/libs/quarto-html/tippy.umd.min.js"></script>
+<script src="IA_assisted_dev_files/libs/quarto-html/anchor.min.js"></script>
+<link href="IA_assisted_dev_files/libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="IA_assisted_dev_files/libs/quarto-html/quarto-syntax-highlighting-17888a1159294d3eb470f19f6f52f5a5.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="IA_assisted_dev_files/libs/bootstrap/bootstrap.min.js"></script>
+<link href="IA_assisted_dev_files/libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="IA_assisted_dev_files/libs/bootstrap/bootstrap-56b41ada49dd8e353d0bdbb7b5195f53.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+
+
+<link rel="stylesheet" href="styles.css">
+</head>
+
+<body class="quarto-light">
+
+<div id="quarto-content" class="page-columns page-rows-contents page-layout-article">
+<div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+  <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table des matières</h2>
+   
+  <ul>
+  <li><a href="#introduction" id="toc-introduction" class="nav-link active" data-scroll-target="#introduction">Introduction</a></li>
+  <li><a href="#choisir-les-bons-outils" id="toc-choisir-les-bons-outils" class="nav-link" data-scroll-target="#choisir-les-bons-outils">1. Choisir les bons outils</a>
+  <ul class="collapse">
+  <li><a href="#chatgpt" id="toc-chatgpt" class="nav-link" data-scroll-target="#chatgpt">1.1 ChatGPT</a></li>
+  <li><a href="#claude" id="toc-claude" class="nav-link" data-scroll-target="#claude">1.2 Claude</a></li>
+  <li><a href="#github-copilot" id="toc-github-copilot" class="nav-link" data-scroll-target="#github-copilot">1.3 GitHub Copilot</a></li>
+  <li><a href="#combinaison-recommandée" id="toc-combinaison-recommandée" class="nav-link" data-scroll-target="#combinaison-recommandée">1.5 Combinaison recommandée</a></li>
+  </ul></li>
+  <li><a href="#organiser-le-projet-pour-que-lia-puisse-le-comprendre" id="toc-organiser-le-projet-pour-que-lia-puisse-le-comprendre" class="nav-link" data-scroll-target="#organiser-le-projet-pour-que-lia-puisse-le-comprendre">2. Organiser le projet pour que l’IA puisse le comprendre</a>
+  <ul class="collapse">
+  <li><a href="#créer-une-documentation-technique-centrale" id="toc-créer-une-documentation-technique-centrale" class="nav-link" data-scroll-target="#créer-une-documentation-technique-centrale">2.1 Créer une documentation technique centrale</a></li>
+  <li><a href="#le-fichier-ai_context.md" id="toc-le-fichier-ai_context.md" class="nav-link" data-scroll-target="#le-fichier-ai_context.md">2.2 Le fichier AI_CONTEXT.md</a></li>
+  <li><a href="#maintenir-le-contexte-à-jour" id="toc-maintenir-le-contexte-à-jour" class="nav-link" data-scroll-target="#maintenir-le-contexte-à-jour">2.3 Maintenir le contexte à jour</a></li>
+  </ul></li>
+  <li><a href="#utiliser-lia-aux-différentes-étapes-du-développement" id="toc-utiliser-lia-aux-différentes-étapes-du-développement" class="nav-link" data-scroll-target="#utiliser-lia-aux-différentes-étapes-du-développement">3. Utiliser l’IA aux différentes étapes du développement</a>
+  <ul class="collapse">
+  <li><a href="#analyse-des-exigences" id="toc-analyse-des-exigences" class="nav-link" data-scroll-target="#analyse-des-exigences">3.1 Analyse des exigences</a></li>
+  <li><a href="#conception-de-larchitecture" id="toc-conception-de-larchitecture" class="nav-link" data-scroll-target="#conception-de-larchitecture">3.2 Conception de l’architecture</a></li>
+  <li><a href="#implémentation-du-code" id="toc-implémentation-du-code" class="nav-link" data-scroll-target="#implémentation-du-code">3.3 Implémentation du code</a></li>
+  <li><a href="#débogage" id="toc-débogage" class="nav-link" data-scroll-target="#débogage">3.4 Débogage</a></li>
+  </ul></li>
+  <li><a href="#travailler-avec-les-repositories-git-et-lia" id="toc-travailler-avec-les-repositories-git-et-lia" class="nav-link" data-scroll-target="#travailler-avec-les-repositories-git-et-lia">4. Travailler avec les repositories Git et l’IA</a>
+  <ul class="collapse">
+  <li><a href="#git-doit-rester-la-source-de-vérité" id="toc-git-doit-rester-la-source-de-vérité" class="nav-link" data-scroll-target="#git-doit-rester-la-source-de-vérité">4.1 Git doit rester la source de vérité</a></li>
+  <li><a href="#ne-pas-laisser-lia-modifier-indistinctement-le-repository" id="toc-ne-pas-laisser-lia-modifier-indistinctement-le-repository" class="nav-link" data-scroll-target="#ne-pas-laisser-lia-modifier-indistinctement-le-repository">4.2 Ne pas laisser l’IA modifier indistinctement le repository</a></li>
+  <li><a href="#une-activité-par-branche" id="toc-une-activité-par-branche" class="nav-link" data-scroll-target="#une-activité-par-branche">4.3 Une activité par branche</a></li>
+  </ul></li>
+  <li><a href="#tests-le-point-sur-lequel-il-ne-faut-pas-faire-confiance-aveuglément-à-lia" id="toc-tests-le-point-sur-lequel-il-ne-faut-pas-faire-confiance-aveuglément-à-lia" class="nav-link" data-scroll-target="#tests-le-point-sur-lequel-il-ne-faut-pas-faire-confiance-aveuglément-à-lia">5. Tests : le point sur lequel il ne faut pas faire confiance aveuglément à l’IA</a>
+  <ul class="collapse">
+  <li><a href="#toujours-demander-des-tests-unitaires" id="toc-toujours-demander-des-tests-unitaires" class="nav-link" data-scroll-target="#toujours-demander-des-tests-unitaires">5.1 Toujours demander des tests unitaires</a></li>
+  <li><a href="#tester-les-cas-limites" id="toc-tester-les-cas-limites" class="nav-link" data-scroll-target="#tester-les-cas-limites">5.2 Tester les cas limites</a></li>
+  <li><a href="#tester-la-cohérence-entre-les-backends" id="toc-tester-la-cohérence-entre-les-backends" class="nav-link" data-scroll-target="#tester-la-cohérence-entre-les-backends">5.3 Tester la cohérence entre les backends</a></li>
+  </ul></li>
+  <li><a href="#éviter-les-erreurs-les-plus-fréquentes-dans-lutilisation-de-lia" id="toc-éviter-les-erreurs-les-plus-fréquentes-dans-lutilisation-de-lia" class="nav-link" data-scroll-target="#éviter-les-erreurs-les-plus-fréquentes-dans-lutilisation-de-lia">6. Éviter les erreurs les plus fréquentes dans l’utilisation de l’IA</a>
+  <ul class="collapse">
+  <li><a href="#attention-aux-hallucinations-techniques" id="toc-attention-aux-hallucinations-techniques" class="nav-link" data-scroll-target="#attention-aux-hallucinations-techniques">6.1 Attention aux hallucinations techniques</a></li>
+  <li><a href="#ne-pas-déléguer-à-lia-la-validation-de-ses-propres-réponses" id="toc-ne-pas-déléguer-à-lia-la-validation-de-ses-propres-réponses" class="nav-link" data-scroll-target="#ne-pas-déléguer-à-lia-la-validation-de-ses-propres-réponses">6.2 Ne pas déléguer à l’IA la validation de ses propres réponses</a></li>
+  </ul></li>
+  <li><a href="#organiser-les-conversations-avec-lia" id="toc-organiser-les-conversations-avec-lia" class="nav-link" data-scroll-target="#organiser-les-conversations-avec-lia">7. Organiser les conversations avec l’IA</a>
+  <ul class="collapse">
+  <li><a href="#quand-ouvrir-une-nouvelle-conversation" id="toc-quand-ouvrir-une-nouvelle-conversation" class="nav-link" data-scroll-target="#quand-ouvrir-une-nouvelle-conversation">7.1 Quand ouvrir une nouvelle conversation ?</a></li>
+  </ul></li>
+  <li><a href="#utiliser-lia-pour-des-activités-plus-avancées" id="toc-utiliser-lia-pour-des-activités-plus-avancées" class="nav-link" data-scroll-target="#utiliser-lia-pour-des-activités-plus-avancées">8. Utiliser l’IA pour des activités plus avancées</a>
+  <ul class="collapse">
+  <li><a href="#code-review" id="toc-code-review" class="nav-link" data-scroll-target="#code-review">8.1 Code review</a></li>
+  <li><a href="#refactoring" id="toc-refactoring" class="nav-link" data-scroll-target="#refactoring">8.2 Refactoring</a></li>
+  <li><a href="#performance-engineering" id="toc-performance-engineering" class="nav-link" data-scroll-target="#performance-engineering">8.3 Performance engineering</a></li>
+  <li><a href="#documentation-automatique" id="toc-documentation-automatique" class="nav-link" data-scroll-target="#documentation-automatique">8.4 Documentation automatique</a></li>
+  </ul></li>
+  <li><a href="#mettre-en-place-une-méthode-de-travail-concrète" id="toc-mettre-en-place-une-méthode-de-travail-concrète" class="nav-link" data-scroll-target="#mettre-en-place-une-méthode-de-travail-concrète">9. Mettre en place une méthode de travail concrète</a>
+  <ul class="collapse">
+  <li><a href="#protocole-de-développement" id="toc-protocole-de-développement" class="nav-link" data-scroll-target="#protocole-de-développement">Protocole de développement</a>
+  <ul class="collapse">
+  <li><a href="#étape-1-définir-le-problème" id="toc-étape-1-définir-le-problème" class="nav-link" data-scroll-target="#étape-1-définir-le-problème">Étape 1 — Définir le problème</a></li>
+  <li><a href="#étape-2-demander-une-proposition-technique" id="toc-étape-2-demander-une-proposition-technique" class="nav-link" data-scroll-target="#étape-2-demander-une-proposition-technique">Étape 2 — Demander une proposition technique</a></li>
+  <li><a href="#étape-3-approuver-la-solution" id="toc-étape-3-approuver-la-solution" class="nav-link" data-scroll-target="#étape-3-approuver-la-solution">Étape 3 — Approuver la solution</a></li>
+  <li><a href="#étape-4-générer-le-code" id="toc-étape-4-générer-le-code" class="nav-link" data-scroll-target="#étape-4-générer-le-code">Étape 4 — Générer le code</a></li>
+  <li><a href="#étape-5-vérifier" id="toc-étape-5-vérifier" class="nav-link" data-scroll-target="#étape-5-vérifier">Étape 5 — Vérifier</a></li>
+  <li><a href="#étape-6-intégrer" id="toc-étape-6-intégrer" class="nav-link" data-scroll-target="#étape-6-intégrer">Étape 6 — Intégrer</a></li>
+  </ul></li>
+  </ul></li>
+  <li><a href="#sécurité-un-aspect-fondamental-dans-les-projets-professionnels" id="toc-sécurité-un-aspect-fondamental-dans-les-projets-professionnels" class="nav-link" data-scroll-target="#sécurité-un-aspect-fondamental-dans-les-projets-professionnels">10. Sécurité : un aspect fondamental dans les projets professionnels</a></li>
+  <li><a href="#stratégie-dutilisation-de-lia-pour-les-projets-r" id="toc-stratégie-dutilisation-de-lia-pour-les-projets-r" class="nav-link" data-scroll-target="#stratégie-dutilisation-de-lia-pour-les-projets-r">11. Stratégie d’utilisation de l’IA pour les projets R</a>
+  <ul class="collapse">
+  <li><a href="#niveau-1-conception-et-conseil-technique" id="toc-niveau-1-conception-et-conseil-technique" class="nav-link" data-scroll-target="#niveau-1-conception-et-conseil-technique">11.1 Niveau 1 — Conception et conseil technique</a></li>
+  <li><a href="#niveau-2-développement-assisté" id="toc-niveau-2-développement-assisté" class="nav-link" data-scroll-target="#niveau-2-développement-assisté">11.2 Niveau 2 — Développement assisté</a></li>
+  <li><a href="#niveau-3-automatisation" id="toc-niveau-3-automatisation" class="nav-link" data-scroll-target="#niveau-3-automatisation">11.3 Niveau 3 — Automatisation</a></li>
+  <li><a href="#exemple-dapplication-à-une-plateforme-statistique" id="toc-exemple-dapplication-à-une-plateforme-statistique" class="nav-link" data-scroll-target="#exemple-dapplication-à-une-plateforme-statistique">11.4 Exemple d’application à une plateforme statistique</a></li>
+  </ul></li>
+  <li><a href="#étude-de-cas-migration-dun-processus-sas-vers-r-avec-lassistance-de-lia" id="toc-étude-de-cas-migration-dun-processus-sas-vers-r-avec-lassistance-de-lia" class="nav-link" data-scroll-target="#étude-de-cas-migration-dun-processus-sas-vers-r-avec-lassistance-de-lia">12 Étude de cas : migration d’un processus SAS vers R avec l’assistance de l’IA”</a>
+  <ul class="collapse">
+  <li><a href="#objectif-et-contexte" id="toc-objectif-et-contexte" class="nav-link" data-scroll-target="#objectif-et-contexte">Objectif et contexte</a>
+  <ul class="collapse">
+  <li><a href="#situation-initiale" id="toc-situation-initiale" class="nav-link" data-scroll-target="#situation-initiale">Situation initiale</a></li>
+  </ul></li>
+  <li><a href="#organisation-du-projet-de-migration" id="toc-organisation-du-projet-de-migration" class="nav-link" data-scroll-target="#organisation-du-projet-de-migration">Organisation du projet de migration</a></li>
+  <li><a href="#phase-1-analyse-du-processus-sas" id="toc-phase-1-analyse-du-processus-sas" class="nav-link" data-scroll-target="#phase-1-analyse-du-processus-sas">Phase 1 – Analyse du processus SAS</a>
+  <ul class="collapse">
+  <li><a href="#fournir-les-programmes-sas" id="toc-fournir-les-programmes-sas" class="nav-link" data-scroll-target="#fournir-les-programmes-sas">Fournir les programmes SAS</a></li>
+  <li><a href="#construire-un-inventaire-du-processus" id="toc-construire-un-inventaire-du-processus" class="nav-link" data-scroll-target="#construire-un-inventaire-du-processus">Construire un inventaire du processus</a></li>
+  <li><a href="#identifier-les-points-sensibles" id="toc-identifier-les-points-sensibles" class="nav-link" data-scroll-target="#identifier-les-points-sensibles">Identifier les points sensibles</a></li>
+  </ul></li>
+  <li><a href="#phase-2-spécification-des-inputs-et-outputs" id="toc-phase-2-spécification-des-inputs-et-outputs" class="nav-link" data-scroll-target="#phase-2-spécification-des-inputs-et-outputs">Phase 2 – Spécification des inputs et outputs</a>
+  <ul class="collapse">
+  <li><a href="#inputs" id="toc-inputs" class="nav-link" data-scroll-target="#inputs">Inputs</a></li>
+  <li><a href="#outputs" id="toc-outputs" class="nav-link" data-scroll-target="#outputs">Outputs</a></li>
+  </ul></li>
+  <li><a href="#phase-3-migration-du-code-sas-vers-r" id="toc-phase-3-migration-du-code-sas-vers-r" class="nav-link" data-scroll-target="#phase-3-migration-du-code-sas-vers-r">Phase 3 – Migration du code SAS vers R</a>
+  <ul class="collapse">
+  <li><a href="#exemple-de-traduction" id="toc-exemple-de-traduction" class="nav-link" data-scroll-target="#exemple-de-traduction">Exemple de traduction</a></li>
+  <li><a href="#méthode-de-travail" id="toc-méthode-de-travail" class="nav-link" data-scroll-target="#méthode-de-travail">Méthode de travail</a></li>
+  </ul></li>
+  <li><a href="#phase-4-tests-et-validation-des-résultats" id="toc-phase-4-tests-et-validation-des-résultats" class="nav-link" data-scroll-target="#phase-4-tests-et-validation-des-résultats">Phase 4 – Tests et validation des résultats</a>
+  <ul class="collapse">
+  <li><a href="#comparaison-structurelle" id="toc-comparaison-structurelle" class="nav-link" data-scroll-target="#comparaison-structurelle">Comparaison structurelle</a></li>
+  <li><a href="#comparaison-des-observations" id="toc-comparaison-des-observations" class="nav-link" data-scroll-target="#comparaison-des-observations">Comparaison des observations</a></li>
+  <li><a href="#comparaison-exacte-des-données" id="toc-comparaison-exacte-des-données" class="nav-link" data-scroll-target="#comparaison-exacte-des-données">Comparaison exacte des données</a></li>
+  <li><a href="#tests-automatisés" id="toc-tests-automatisés" class="nav-link" data-scroll-target="#tests-automatisés">Tests automatisés</a></li>
+  </ul></li>
+  <li><a href="#phase-5-utilisation-de-lia-pour-corriger-les-différences" id="toc-phase-5-utilisation-de-lia-pour-corriger-les-différences" class="nav-link" data-scroll-target="#phase-5-utilisation-de-lia-pour-corriger-les-différences">Phase 5 – Utilisation de l’IA pour corriger les différences</a></li>
+  <li><a href="#phase-6-documentation-et-clôture-de-la-migration" id="toc-phase-6-documentation-et-clôture-de-la-migration" class="nav-link" data-scroll-target="#phase-6-documentation-et-clôture-de-la-migration">Phase 6 – Documentation et clôture de la migration</a></li>
+  <li><a href="#rôle-de-lia-à-chaque-étape" id="toc-rôle-de-lia-à-chaque-étape" class="nav-link" data-scroll-target="#rôle-de-lia-à-chaque-étape">Rôle de l’IA à chaque étape</a></li>
+  <li><a href="#workflow-global" id="toc-workflow-global" class="nav-link" data-scroll-target="#workflow-global">Workflow global</a></li>
+  <li><a href="#intégration-dans-un-processus-cicd" id="toc-intégration-dans-un-processus-cicd" class="nav-link" data-scroll-target="#intégration-dans-un-processus-cicd">Intégration dans un processus CI/CD</a></li>
+  <li><a href="#migration-fonctionnelle-et-refactoring-deux-étapes-distinctes" id="toc-migration-fonctionnelle-et-refactoring-deux-étapes-distinctes" class="nav-link" data-scroll-target="#migration-fonctionnelle-et-refactoring-deux-étapes-distinctes">Migration fonctionnelle et refactoring : deux étapes distinctes</a>
+  <ul class="collapse">
+  <li><a href="#étape-a-migration-fonctionnelle" id="toc-étape-a-migration-fonctionnelle" class="nav-link" data-scroll-target="#étape-a-migration-fonctionnelle">Étape A – Migration fonctionnelle</a></li>
+  <li><a href="#étape-b-amélioration-technique" id="toc-étape-b-amélioration-technique" class="nav-link" data-scroll-target="#étape-b-amélioration-technique">Étape B – Amélioration technique</a></li>
+  </ul></li>
+  <li><a href="#recommandation-méthodologique" id="toc-recommandation-méthodologique" class="nav-link" data-scroll-target="#recommandation-méthodologique">Recommandation méthodologique</a></li>
+  </ul></li>
+  <li><a href="#les-dix-règles-fondamentales" id="toc-les-dix-règles-fondamentales" class="nav-link" data-scroll-target="#les-dix-règles-fondamentales">13. Les dix règles fondamentales</a></li>
+  <li><a href="#conclusion" id="toc-conclusion" class="nav-link" data-scroll-target="#conclusion">Conclusion</a></li>
+  </ul>
+<div class="quarto-alternate-formats"><h2>Autres formats</h2><ul><li><a href="IA_assisted_dev.docx"><i class="bi bi-file-word"></i>MS Word</a></li></ul></div></nav>
+</div>
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">Guide pratique : utilisationde l’intelligence artificielle dans les projets de programmation</h1>
+<p class="subtitle lead">Méthodologie, outils et bonnes pratiques pour le développement logiciel assisté par l’IA</p>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+    <div>
+    <div class="quarto-title-meta-heading">Date de publication</div>
+    <div class="quarto-title-meta-contents">
+      <p class="date">20 décembre 2026</p>
+    </div>
+  </div>
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="introduction" class="level1">
+<h1>Introduction</h1>
+<p>L’objectif ne devrait pas être simplement d’utiliser l’intelligence artificielle pour écrire du code plus rapidement. Le véritable avantage consiste à l’utiliser pour <strong>mieux concevoir les logiciels, réduire les erreurs, accélérer le développement et améliorer la maintenance à long terme</strong>.</p>
+<p>Le principe fondamental est le suivant :</p>
+<p><strong>L’IA doit devenir un collaborateur technique intégré au cycle de développement, et non un simple générateur de code auquel on délègue indistinctement les décisions.</strong></p>
+</section>
+<section id="choisir-les-bons-outils" class="level1">
+<h1>1. Choisir les bons outils</h1>
+<p>Toutes les solutions d’intelligence artificielle ne sont pas également adaptées aux différentes activités de développement.</p>
+<section id="chatgpt" class="level2">
+<h2 class="anchored" data-anchor-id="chatgpt">1.1 ChatGPT</h2>
+<p>Idéal pour :</p>
+<ul>
+<li>La conception de l’architecture logicielle.</li>
+<li>Le raisonnement technique.</li>
+<li>Le débogage de problèmes complexes.</li>
+<li>La revue de code.</li>
+<li>La documentation.</li>
+<li>L’analyse comparative de différentes solutions techniques.</li>
+</ul>
+<p><strong>Rôle :</strong> consultant technique et développeur.</p>
+<p>Site officiel : <a href="https://chatgpt.com/" class="uri">https://chatgpt.com/</a></p>
+</section>
+<section id="claude" class="level2">
+<h2 class="anchored" data-anchor-id="claude">1.2 Claude</h2>
+<p>Particulièrement intéressant pour :</p>
+<ul>
+<li>L’analyse de dépôts de code (repositories).</li>
+<li>L’analyse de modifications portant sur plusieurs fichiers.</li>
+<li>Le raisonnement sur des architectures complexes.</li>
+<li>Le développement et la documentation de logiciels.</li>
+</ul>
+<p><strong>Rôle :</strong> analyse et développement logiciel.</p>
+<p>Site officiel : <a href="https://claude.ai/" class="uri">https://claude.ai/</a></p>
+</section>
+<section id="github-copilot" class="level2">
+<h2 class="anchored" data-anchor-id="github-copilot">1.3 GitHub Copilot</h2>
+<p>Utile pour :</p>
+<ul>
+<li>La complétion automatique du code.</li>
+<li>La génération de fonctions.</li>
+<li>L’assistance directement intégrée dans l’environnement de développement (IDE).</li>
+</ul>
+<p><strong>Rôle :</strong> assistant à l’écriture du code.</p>
+<p>Site officiel : <a href="https://github.com/features/copilot" class="uri">https://github.com/features/copilot</a></p>
+</section>
+<section id="combinaison-recommandée" class="level2">
+<h2 class="anchored" data-anchor-id="combinaison-recommandée">1.5 Combinaison recommandée</h2>
+<p>Il n’est pas nécessaire d’utiliser tous ces outils. Une combinaison raisonnable comprend :</p>
+<ul>
+<li>Un assistant IA principal pour la conception, le raisonnement et le débogage.</li>
+<li>Un assistant intégré à l’IDE pour les tâches répétitives.</li>
+<li>Git pour contrôler toutes les modifications.</li>
+</ul>
+</section>
+</section>
+<section id="organiser-le-projet-pour-que-lia-puisse-le-comprendre" class="level1">
+<h1>2. Organiser le projet pour que l’IA puisse le comprendre</h1>
+<p>C’est probablement l’un des aspects les plus importants.</p>
+<p>Une IA travaille beaucoup plus efficacement lorsqu’elle connaît le contexte du projet, ses conventions et les décisions architecturales déjà prises.</p>
+<p>Il ne faut donc pas recommencer à expliquer l’ensemble du projet à chaque nouvelle conversation.</p>
+<section id="créer-une-documentation-technique-centrale" class="level2">
+<h2 class="anchored" data-anchor-id="créer-une-documentation-technique-centrale">2.1 Créer une documentation technique centrale</h2>
+<p>Une structure de ce type peut être utilisée :</p>
+<pre class="text"><code>my_project/
+│
+├── README.md
+│
+├── AI_CONTEXT.md
+│
+├── docs/
+│   ├── architecture.md
+│   ├── data_model.md
+│   ├── development.md
+│   └── decisions/
+│       ├── 001-data-storage.md
+│       └── 002-database-engine.md
+│
+├── R/
+│   ├── functions/
+│   └── classes/
+│
+├── tests/
+│
+├── data/
+│
+├── inst/
+│
+├── scripts/
+│
+└── DESCRIPTION</code></pre>
+<p>Il n’est pas nécessaire de créer tous ces fichiers immédiatement. La structure doit être adaptée au projet.</p>
+<p>Les principaux documents ont des fonctions différentes :</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Document</th>
+<th>Contenu</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>README.md</code></td>
+<td>Objectifs, installation et utilisation</td>
+</tr>
+<tr class="even">
+<td><code>AI_CONTEXT.md</code></td>
+<td>Contexte opérationnel destiné à l’IA</td>
+</tr>
+<tr class="odd">
+<td><code>architecture.md</code></td>
+<td>Architecture du logiciel</td>
+</tr>
+<tr class="even">
+<td><code>data_model.md</code></td>
+<td>Structure et relations des données</td>
+</tr>
+<tr class="odd">
+<td><code>development.md</code></td>
+<td>Conventions de développement</td>
+</tr>
+<tr class="even">
+<td><code>decisions/</code></td>
+<td>Décisions techniques et motivations</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="le-fichier-ai_context.md" class="level2">
+<h2 class="anchored" data-anchor-id="le-fichier-ai_context.md">2.2 Le fichier AI_CONTEXT.md</h2>
+<p>Ce fichier est particulièrement utile.</p>
+<p>Il doit contenir les informations que l’IA devrait connaître avant d’intervenir sur le code.</p>
+<p>Exemple :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu"># Project context</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="fu">## Objective</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>Development of an R platform for statistical</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>data processing and longitudinal analysis.</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="fu">## Technology stack</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>R</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>data.table</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Arrow</span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>DuckDB</span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>DBI</span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Quarto</span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Git</span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a><span class="fu">## Architecture</span></span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Data stored in Parquet.</span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>S3 used for persistent storage.</span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Arrow used for dataset access.</span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>DuckDB used for SQL transformations.</span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>data.table used for in-memory operations.</span>
+<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a><span class="fu">## Development principles</span></span>
+<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Prefer modular functions.</span>
+<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Avoid unnecessary dependencies.</span>
+<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Avoid loading large datasets into RAM.</span>
+<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Keep SQL operations inside DuckDB.</span>
+<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Support both local and remote datasets.</span>
+<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a><span class="fu">## Coding conventions</span></span>
+<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Explicit namespaces when appropriate.</span>
+<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Clear function interfaces.</span>
+<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Input validation.</span>
+<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Meaningful error messages.</span>
+<span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Unit tests for core functions.</span>
+<span id="cb2-36"><a href="#cb2-36" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-37"><a href="#cb2-37" aria-hidden="true" tabindex="-1"></a><span class="fu">## Constraints</span></span>
+<span id="cb2-38"><a href="#cb2-38" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Compatibility with Windows and Linux.</span>
+<span id="cb2-39"><a href="#cb2-39" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Limited memory consumption.</span>
+<span id="cb2-40"><a href="#cb2-40" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Reproducibility.</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Ce document permet de réduire les réponses génériques et les propositions incompatibles avec le projet.</p>
+</section>
+<section id="maintenir-le-contexte-à-jour" class="level2">
+<h2 class="anchored" data-anchor-id="maintenir-le-contexte-à-jour">2.3 Maintenir le contexte à jour</h2>
+<p>L’IA peut proposer des modifications architecturales, mais celles-ci ne doivent pas automatiquement devenir des éléments du projet.</p>
+<p>Le processus correct est le suivant :</p>
+<ol type="1">
+<li>Discuter d’une modification.</li>
+<li>Évaluer ses avantages et ses inconvénients.</li>
+<li>Décider si elle doit être adoptée.</li>
+<li>Mettre à jour la documentation.</li>
+<li>Implémenter la modification.</li>
+</ol>
+<p>La documentation doit décrire le logiciel effectivement existant, et non celui que l’IA imagine.</p>
+</section>
+</section>
+<section id="utiliser-lia-aux-différentes-étapes-du-développement" class="level1">
+<h1>3. Utiliser l’IA aux différentes étapes du développement</h1>
+<p>Un projet logiciel traverse plusieurs étapes. L’IA devrait être utilisée différemment à chacune d’entre elles.</p>
+<section id="analyse-des-exigences" class="level2">
+<h2 class="anchored" data-anchor-id="analyse-des-exigences">3.1 Analyse des exigences</h2>
+<p>Avant de demander à l’IA d’écrire du code, il faut définir le problème.</p>
+<p>Exemple de demande :</p>
+<blockquote class="blockquote">
+<p>Je développe une fonction R pour effectuer des tabulations sur des jeux de données volumineux.</p>
+<p>Le jeu de données peut être représenté par :</p>
+<ul>
+<li>data.table</li>
+<li>Arrow Dataset</li>
+<li>DuckDB relation</li>
+</ul>
+<p>Objectif : obtenir une fonction de tabulation qui retourne toujours un data.table, indépendamment de la source.</p>
+<p>Avant de proposer du code :</p>
+<ol type="1">
+<li>Analyse le problème.</li>
+<li>Identifie les difficultés techniques.</li>
+<li>Compare les architectures possibles.</li>
+<li>Mets en évidence les problèmes de performance.</li>
+<li>Propose une interface commune.</li>
+</ol>
+<p>Ne rédige pas encore le code.</p>
+</blockquote>
+<p><strong>Pourquoi cette approche fonctionne-t-elle ?</strong></p>
+<p>Elle sépare la conception de l’implémentation. Elle évite que l’IA se précipite dans la génération de code sans avoir compris les implications techniques.</p>
+</section>
+<section id="conception-de-larchitecture" class="level2">
+<h2 class="anchored" data-anchor-id="conception-de-larchitecture">3.2 Conception de l’architecture</h2>
+<p>L’IA est particulièrement utile pour comparer différentes alternatives :</p>
+<ul>
+<li>data.table contre dplyr.</li>
+<li>DuckDB contre le traitement en mémoire.</li>
+<li>Parquet contre CSV.</li>
+<li>Fonctions indépendantes contre classes S3.</li>
+<li>Traitement local contre traitement sur S3.</li>
+</ul>
+<p>Une bonne demande devrait explicitement solliciter :</p>
+<ul>
+<li>Les avantages.</li>
+<li>Les inconvénients.</li>
+<li>La complexité.</li>
+<li>L’impact sur les performances.</li>
+<li>La maintenabilité.</li>
+<li>La compatibilité avec l’architecture existante.</li>
+</ul>
+<p>Il ne faut pas simplement demander quelle solution est la meilleure, mais dans quelles conditions une solution est préférable à une autre.</p>
+</section>
+<section id="implémentation-du-code" class="level2">
+<h2 class="anchored" data-anchor-id="implémentation-du-code">3.3 Implémentation du code</h2>
+<p>Une fois l’architecture définie, on peut déléguer à l’IA l’écriture des différents composants.</p>
+<p>La règle est la suivante : <strong>une modification circonscrite à la fois</strong>.</p>
+<p>Exemple :</p>
+<blockquote class="blockquote">
+<p>Implémente la fonction <code>build_reference_file()</code> conformément à l’architecture convenue.</p>
+<p>Exigences :</p>
+<ul>
+<li>Prendre en charge data.table, Arrow Dataset et DuckDB relation.</li>
+<li>Éviter de matérialiser l’ensemble du jeu de données en mémoire.</li>
+<li>Valider les variables obligatoires.</li>
+<li>Gérer correctement les erreurs.</li>
+<li>Retourner un objet de classe <code>labb_reference_file</code>.</li>
+</ul>
+<p>Avant de modifier le code :</p>
+<ol type="1">
+<li>Analyse les fonctions déjà existantes.</li>
+<li>Identifie celles qui peuvent être réutilisées.</li>
+<li>Identifie les éventuelles incompatibilités.</li>
+</ol>
+<p>Ne modifie pas d’autres fonctions sans justification explicite.</p>
+<p>Fournis le code complet et les tests correspondants.</p>
+</blockquote>
+</section>
+<section id="débogage" class="level2">
+<h2 class="anchored" data-anchor-id="débogage">3.4 Débogage</h2>
+<p>Le débogage est l’un des usages les plus productifs de l’IA, mais il faut lui fournir suffisamment d’informations.</p>
+<p>Une demande efficace comprend :</p>
+<ol type="1">
+<li>Le code concerné.</li>
+<li>Le message d’erreur complet.</li>
+<li>Le résultat attendu.</li>
+<li>Le résultat effectivement obtenu.</li>
+<li>L’environnement d’exécution.</li>
+</ol>
+<p>Exemple :</p>
+<blockquote class="blockquote">
+<p>Analyse cette erreur R.</p>
+<p>Contexte :</p>
+<p>La fonction utilise DBI et DuckDB pour créer une table temporaire.</p>
+<p>Code :</p>
+<p>[insérer le code]</p>
+<p>Erreur :</p>
+<p>[insérer le message complet]</p>
+<p>Résultat attendu :</p>
+<p>La table devrait être créée correctement.</p>
+<p>Analyse le problème sans réécrire toute la fonction.</p>
+<p>Je souhaite connaître :</p>
+<ol type="1">
+<li>La cause réelle de l’erreur.</li>
+<li>Le point précis où elle se produit.</li>
+<li>La correction minimale.</li>
+<li>Les éventuels problèmes secondaires.</li>
+</ol>
+</blockquote>
+<p>Un conseil important : ne pas demander immédiatement à l’IA de réécrire tout le code. Elle risque d’introduire des modifications inutiles et de rendre plus difficile l’identification du problème initial.</p>
+</section>
+</section>
+<section id="travailler-avec-les-repositories-git-et-lia" class="level1">
+<h1>4. Travailler avec les repositories Git et l’IA</h1>
+<p>L’intégration avec Git est fondamentale pour éviter de perdre le contrôle du projet.</p>
+<section id="git-doit-rester-la-source-de-vérité" class="level2">
+<h2 class="anchored" data-anchor-id="git-doit-rester-la-source-de-vérité">4.1 Git doit rester la source de vérité</h2>
+<p>Le flux de travail devrait être le suivant :</p>
+<ol type="1">
+<li>Repository principal sur Bitbucket ou GitHub.</li>
+<li>Création d’une branche dédiée à une fonctionnalité ou à une correction.</li>
+<li>Modifications proposées par l’IA.</li>
+<li>Révision des modifications par le développeur.</li>
+<li>Validation et exécution des tests.</li>
+<li>Merge uniquement après validation.</li>
+</ol>
+</section>
+<section id="ne-pas-laisser-lia-modifier-indistinctement-le-repository" class="level2">
+<h2 class="anchored" data-anchor-id="ne-pas-laisser-lia-modifier-indistinctement-le-repository">4.2 Ne pas laisser l’IA modifier indistinctement le repository</h2>
+<p>Lorsque l’IA intervient sur plusieurs fichiers, il faut contrôler les modifications :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> status</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> diff <span class="at">--stat</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> diff</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Après avoir vérifié les modifications :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> add .</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> commit <span class="at">-m</span> <span class="st">"Implement reference file validation"</span></span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Il est préférable d’utiliser <code>git add</code> en indiquant explicitement les fichiers concernés (donc pas de <code>git add .</code></p>
+</section>
+<section id="une-activité-par-branche" class="level2">
+<h2 class="anchored" data-anchor-id="une-activité-par-branche">4.3 Une activité par branche</h2>
+<p>Par exemple :</p>
+<pre class="text"><code>main
+│
+├── feature/reference-file
+├── feature/tabulation
+├── feature/duckdb-backend
+├── fix/arrow-compatibility
+└── docs/architecture</code></pre>
+<p>Cette organisation permet d’isoler le travail de l’IA et de revenir facilement à une version antérieure.</p>
+</section>
+</section>
+<section id="tests-le-point-sur-lequel-il-ne-faut-pas-faire-confiance-aveuglément-à-lia" class="level1">
+<h1>5. Tests : le point sur lequel il ne faut pas faire confiance aveuglément à l’IA</h1>
+<p>L’une des principales faiblesses de l’IA est sa capacité à produire du code apparemment correct, mais sémantiquement erroné.</p>
+<p>Le code peut être syntaxiquement valide, fonctionner sur un petit exemple et échouer sur les données réelles.</p>
+<p>Pour cette raison, les tests doivent faire partie intégrante du développement.</p>
+<section id="toujours-demander-des-tests-unitaires" class="level2">
+<h2 class="anchored" data-anchor-id="toujours-demander-des-tests-unitaires">5.1 Toujours demander des tests unitaires</h2>
+<p>Dans le cas de R, utiliser <code>testthat</code>.</p>
+<p>Exemple :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="fu">test_that</span>(<span class="st">"tabulation returns data.table"</span>, {</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>  result <span class="ot">&lt;-</span> <span class="fu">tabulate_reference</span>(data)</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">expect_s3_class</span>(result, <span class="st">"data.table"</span>)</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>})</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="tester-les-cas-limites" class="level2">
+<h2 class="anchored" data-anchor-id="tester-les-cas-limites">5.2 Tester les cas limites</h2>
+<p>Pour chaque fonction, demander à l’IA d’identifier et de tester :</p>
+<ul>
+<li>Un jeu de données vide.</li>
+<li>Des valeurs manquantes.</li>
+<li>Des doublons.</li>
+<li>Des types de variables inattendus.</li>
+<li>Des clés non uniques.</li>
+<li>Des variables absentes.</li>
+<li>Des jeux de données volumineux.</li>
+<li>Des différences entre Windows et Linux.</li>
+</ul>
+</section>
+<section id="tester-la-cohérence-entre-les-backends" class="level2">
+<h2 class="anchored" data-anchor-id="tester-la-cohérence-entre-les-backends">5.3 Tester la cohérence entre les backends</h2>
+<p>Cet aspect est particulièrement important lorsqu’une fonction doit travailler avec plusieurs technologies.</p>
+<p>Par exemple :</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Test</th>
+<th style="text-align: center;">data.table</th>
+<th style="text-align: center;">Arrow</th>
+<th style="text-align: center;">DuckDB</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Nombre d’enregistrements</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+</tr>
+<tr class="even">
+<td>Valeurs manquantes</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+</tr>
+<tr class="odd">
+<td>Agrégations</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+</tr>
+<tr class="even">
+<td>Tri</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+</tr>
+<tr class="odd">
+<td>Doublons</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+</tr>
+</tbody>
+</table>
+<p>Le résultat devrait être sémantiquement équivalent, indépendamment du backend utilisé.</p>
+<p>L’IA peut générer les tests, mais il est nécessaire de vérifier que ceux-ci contrôlent effectivement le comportement attendu.</p>
+</section>
+</section>
+<section id="éviter-les-erreurs-les-plus-fréquentes-dans-lutilisation-de-lia" class="level1">
+<h1>6. Éviter les erreurs les plus fréquentes dans l’utilisation de l’IA</h1>
+<p>Cette section est particulièrement importante.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Erreur</th>
+<th>Approche correcte</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Demander d’écrire un programme entier sans spécifications</td>
+<td>Définir d’abord les exigences et l’architecture</td>
+</tr>
+<tr class="even">
+<td>Accepter du code sans le vérifier</td>
+<td>Exécuter les tests et contrôler les résultats</td>
+</tr>
+<tr class="odd">
+<td>Fournir trop peu de contexte</td>
+<td>Maintenir une documentation technique à jour</td>
+</tr>
+<tr class="even">
+<td>Faire réécrire des fonctions entières pour de petites erreurs</td>
+<td>Demander des corrections ciblées</td>
+</tr>
+<tr class="odd">
+<td>Accepter automatiquement de nouvelles dépendances</td>
+<td>Évaluer les coûts et les bénéfices</td>
+</tr>
+<tr class="even">
+<td>Confondre une réponse assurée avec une réponse correcte</td>
+<td>Demander des justifications et des vérifications</td>
+</tr>
+<tr class="odd">
+<td>Ouvrir trop de conversations indépendantes</td>
+<td>Organiser les conversations par activité</td>
+</tr>
+<tr class="even">
+<td>Laisser l’IA décider de l’architecture</td>
+<td>Conserver la responsabilité des décisions de conception</td>
+</tr>
+</tbody>
+</table>
+<section id="attention-aux-hallucinations-techniques" class="level2">
+<h2 class="anchored" data-anchor-id="attention-aux-hallucinations-techniques">6.1 Attention aux hallucinations techniques</h2>
+<p>Les IA peuvent inventer :</p>
+<ul>
+<li>Des fonctions R qui n’existent pas.</li>
+<li>Des arguments non pris en charge.</li>
+<li>Des comportements inexistants de DuckDB ou autre librairie.</li>
+<li>Des méthodes de classes qui ne sont pas implémentées.</li>
+<li>Des fonctionnalités de packages appartenant à des versions différentes.</li>
+</ul>
+<p>Pour cette raison, lorsqu’on travaille avec des bibliothèques techniques, il est utile de demander explicitement :</p>
+<blockquote class="blockquote">
+<p>Vérifie que les fonctions et les arguments utilisés existent dans la version indiquée du package. N’invente pas d’API. Si tu n’es pas certain, indique-le explicitement.</p>
+</blockquote>
+<p>Pour les opérations importantes, consulter la documentation officielle.</p>
+</section>
+<section id="ne-pas-déléguer-à-lia-la-validation-de-ses-propres-réponses" class="level2">
+<h2 class="anchored" data-anchor-id="ne-pas-déléguer-à-lia-la-validation-de-ses-propres-réponses">6.2 Ne pas déléguer à l’IA la validation de ses propres réponses</h2>
+<p>Une erreur fréquente consiste à demander :</p>
+<p>« Vérifie si le code que tu viens d’écrire est correct. »</p>
+<p>Il est préférable de séparer les rôles :</p>
+<ol type="1">
+<li>Une IA implémente la solution.</li>
+<li>L’IA, éventuellement dans une nouvelle conversation, effectue une revue critique.</li>
+<li>Les tests automatiques vérifient le comportement.</li>
+<li>Le développeur contrôle les décisions et les résultats.</li>
+</ol>
+<p>Une revue indépendante est plus utile qu’une simple autocertification.</p>
+</section>
+</section>
+<section id="organiser-les-conversations-avec-lia" class="level1">
+<h1>7. Organiser les conversations avec l’IA</h1>
+<p>Les conversations longues deviennent progressivement moins efficaces.</p>
+<p>Il n’est pas nécessaire de conserver une seule conversation pour l’ensemble du projet.</p>
+<p>Il est préférable de les organiser par sujet.</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Conversation</th>
+<th>Contenu</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Architecture</td>
+<td>Architecture générale</td>
+</tr>
+<tr class="even">
+<td>Data model</td>
+<td>Structures et relations des données</td>
+</tr>
+<tr class="odd">
+<td>DuckDB</td>
+<td>SQL, DBI et performances</td>
+</tr>
+<tr class="even">
+<td>Arrow</td>
+<td>Dataset, Parquet et S3</td>
+</tr>
+<tr class="odd">
+<td>Functions</td>
+<td>Implémentation des fonctions</td>
+</tr>
+<tr class="even">
+<td>Testing</td>
+<td>Tests unitaires et d’intégration</td>
+</tr>
+<tr class="odd">
+<td>Debugging</td>
+<td>Problèmes spécifiques</td>
+</tr>
+<tr class="even">
+<td>Documentation</td>
+<td>Documentation technique</td>
+</tr>
+</tbody>
+</table>
+<section id="quand-ouvrir-une-nouvelle-conversation" class="level2">
+<h2 class="anchored" data-anchor-id="quand-ouvrir-une-nouvelle-conversation">7.1 Quand ouvrir une nouvelle conversation ?</h2>
+<ul>
+<li>Lorsque le sujet change.</li>
+<li>Lorsque la conversation est devenue très longue.</li>
+<li>Lorsque l’on aborde un problème indépendant.</li>
+<li>Lorsque l’on souhaite une évaluation critique sans être influencé par les solutions précédemment proposées.</li>
+</ul>
+<p>Lorsqu’on ouvre une nouvelle conversation, il faut fournir le document <code>AI_CONTEXT.md</code> ainsi que les documents techniques pertinents.</p>
+<p>Il n’est pas nécessaire de transférer tout l’historique.</p>
+</section>
+</section>
+<section id="utiliser-lia-pour-des-activités-plus-avancées" class="level1">
+<h1>8. Utiliser l’IA pour des activités plus avancées</h1>
+<p>L’IA ne devrait pas se limiter à la génération de fonctions.</p>
+<p>Certaines activités peuvent produire une valeur ajoutée considérable.</p>
+<section id="code-review" class="level2">
+<h2 class="anchored" data-anchor-id="code-review">8.1 Code review</h2>
+<p>Demander une revue systématique du code :</p>
+<blockquote class="blockquote">
+<p>Effectue une revue de code du code suivant.</p>
+<p>Évalue séparément :</p>
+<ol type="1">
+<li>La correction logique.</li>
+<li>La gestion des erreurs.</li>
+<li>Les performances.</li>
+<li>La consommation de mémoire.</li>
+<li>La maintenabilité.</li>
+<li>La compatibilité avec les versions des packages.</li>
+<li>La cohérence avec l’architecture du projet.</li>
+</ol>
+<p>Ne modifie pas le code.</p>
+<p>Pour chaque problème identifié :</p>
+<ul>
+<li>Indique sa gravité.</li>
+<li>Montre le passage concerné.</li>
+<li>Explique ses conséquences.</li>
+<li>Propose une correction.</li>
+</ul>
+<p>Ne présente pas des problèmes hypothétiques comme s’il s’agissait d’erreurs avérées.</p>
+</blockquote>
+</section>
+<section id="refactoring" class="level2">
+<h2 class="anchored" data-anchor-id="refactoring">8.2 Refactoring</h2>
+<p>L’IA peut être particulièrement utile pour :</p>
+<ul>
+<li>Éliminer les duplications.</li>
+<li>Séparer les responsabilités.</li>
+<li>Simplifier les fonctions trop longues.</li>
+<li>Améliorer les interfaces.</li>
+<li>Uniformiser les conventions.</li>
+</ul>
+<p>Il est toutefois important de demander explicitement de préserver le comportement existant.</p>
+</section>
+<section id="performance-engineering" class="level2">
+<h2 class="anchored" data-anchor-id="performance-engineering">8.3 Performance engineering</h2>
+<p>Dans le cas de traitements statistiques de grande dimension, l’IA peut aider à :</p>
+<ul>
+<li>Identifier les matérialisations inutiles.</li>
+<li>Réduire les transferts entre la RAM et la base de données.</li>
+<li>Améliorer les requêtes SQL.</li>
+<li>Analyser les plans d’exécution.</li>
+<li>Comparer différentes stratégies d’agrégation.</li>
+<li>Concevoir des benchmarks.</li>
+</ul>
+<p>Exemple :</p>
+<blockquote class="blockquote">
+<p>Analyse les performances de ce pipeline R / DuckDB.</p>
+<p>Contexte :</p>
+<ul>
+<li>Jeu de données Parquet de grande dimension.</li>
+<li>Traitement avec DuckDB.</li>
+<li>Mémoire RAM limitée.</li>
+<li>Résultat final attendu sous forme de data.table.</li>
+</ul>
+<p>Identifie :</p>
+<ol type="1">
+<li>Les opérations qui provoquent des matérialisations.</li>
+<li>Les transferts de données inutiles.</li>
+<li>Les éventuels goulets d’étranglement.</li>
+<li>Les optimisations SQL possibles.</li>
+<li>Les alternatives architecturales.</li>
+</ol>
+<p>Distingue les optimisations théoriques de celles qui peuvent être vérifiées au moyen de benchmarks.</p>
+<p>Ne modifie pas le code avant d’avoir expliqué les problèmes.</p>
+</blockquote>
+</section>
+<section id="documentation-automatique" class="level2">
+<h2 class="anchored" data-anchor-id="documentation-automatique">8.4 Documentation automatique</h2>
+<p>On peut demander à l’IA de générer :</p>
+<ul>
+<li>La documentation des fonctions.</li>
+<li>Des exemples d’utilisation.</li>
+<li>Des fichiers README.</li>
+<li>Des vignettes.</li>
+<li>Des diagrammes d’architecture.</li>
+<li>Des changelogs.</li>
+<li>De la documentation Quarto.</li>
+</ul>
+<p>La documentation doit toujours être vérifiée par rapport au code réel.</p>
+</section>
+</section>
+<section id="mettre-en-place-une-méthode-de-travail-concrète" class="level1">
+<h1>9. Mettre en place une méthode de travail concrète</h1>
+<p>Je propose d’utiliser un protocole en six étapes pour chaque nouvelle fonctionnalité.</p>
+<section id="protocole-de-développement" class="level2">
+<h2 class="anchored" data-anchor-id="protocole-de-développement">Protocole de développement</h2>
+<section id="étape-1-définir-le-problème" class="level3">
+<h3 class="anchored" data-anchor-id="étape-1-définir-le-problème">Étape 1 — Définir le problème</h3>
+<p>Décrire l’objectif, les entrées, les sorties et les contraintes.</p>
+</section>
+<section id="étape-2-demander-une-proposition-technique" class="level3">
+<h3 class="anchored" data-anchor-id="étape-2-demander-une-proposition-technique">Étape 2 — Demander une proposition technique</h3>
+<p>Évaluer l’architecture et les différentes alternatives sans générer immédiatement du code.</p>
+</section>
+<section id="étape-3-approuver-la-solution" class="level3">
+<h3 class="anchored" data-anchor-id="étape-3-approuver-la-solution">Étape 3 — Approuver la solution</h3>
+<p>Décider ce qui doit être implémenté et ce qui doit être exclu.</p>
+</section>
+<section id="étape-4-générer-le-code" class="level3">
+<h3 class="anchored" data-anchor-id="étape-4-générer-le-code">Étape 4 — Générer le code</h3>
+<p>Réaliser une modification circonscrite.</p>
+</section>
+<section id="étape-5-vérifier" class="level3">
+<h3 class="anchored" data-anchor-id="étape-5-vérifier">Étape 5 — Vérifier</h3>
+<p>Exécuter les tests, les benchmarks et la revue de code.</p>
+</section>
+<section id="étape-6-intégrer" class="level3">
+<h3 class="anchored" data-anchor-id="étape-6-intégrer">Étape 6 — Intégrer</h3>
+<p>Mettre à jour la documentation et le repository Git.</p>
+<p>Ce protocole peut être appliqué aussi bien à une petite fonction qu’à une modification architecturale importante.</p>
+</section>
+</section>
+</section>
+<section id="sécurité-un-aspect-fondamental-dans-les-projets-professionnels" class="level1">
+<h1>10. Sécurité : un aspect fondamental dans les projets professionnels</h1>
+<p>Lorsqu’on travaille avec des données administratives ou dans des environnements d’entreprise, il faut définir des règles précises.</p>
+<p>Ne pas transmettre indistinctement aux IA :</p>
+<ul>
+<li>Des données personnelles.</li>
+<li>Des données administratives individuelles.</li>
+<li>Des identifiants S3.</li>
+<li>Des mots de passe.</li>
+<li>Des tokens Git.</li>
+<li>Des clés SSH privées.</li>
+<li>Des connexions à des bases de données.</li>
+<li>Des informations confidentielles sur l’infrastructure de l’entreprise.</li>
+</ul>
+<p>Pour les projets professionnels, il faut vérifier les politiques de l’organisation et utiliser exclusivement des environnements d’IA autorisés.</p>
+<p>Il est possible d’obtenir d’excellents résultats en travaillant avec :</p>
+<ul>
+<li>Des jeux de données simulés.</li>
+<li>Des schémas de tables.</li>
+<li>Des noms de variables non sensibles.</li>
+<li>Du code sans identifiants.</li>
+<li>Des exemples synthétiques reproduisant le problème réel.</li>
+</ul>
+</section>
+<section id="stratégie-dutilisation-de-lia-pour-les-projets-r" class="level1">
+<h1>11. Stratégie d’utilisation de l’IA pour les projets R</h1>
+<p>Pour les projets R, il est utile de distinguer trois niveaux d’utilisation.</p>
+<section id="niveau-1-conception-et-conseil-technique" class="level2">
+<h2 class="anchored" data-anchor-id="niveau-1-conception-et-conseil-technique">11.1 Niveau 1 — Conception et conseil technique</h2>
+<p><strong>Priorité élevée</strong></p>
+<ul>
+<li>Architecture des packages R.</li>
+<li>Organisation des fonctions.</li>
+<li>Choix entre Arrow, DuckDB et data.table.</li>
+<li>Migration SAS vers R.</li>
+<li>Stratégies de traitement et de stockage.</li>
+<li>Décisions techniques documentées.</li>
+</ul>
+</section>
+<section id="niveau-2-développement-assisté" class="level2">
+<h2 class="anchored" data-anchor-id="niveau-2-développement-assisté">11.2 Niveau 2 — Développement assisté</h2>
+<p><strong>Priorité élevée</strong></p>
+<ul>
+<li>Implémentation de fonctions.</li>
+<li>Débogage.</li>
+<li>Tests automatiques.</li>
+<li>Refactoring.</li>
+<li>Documentation roxygen2 et Quarto.</li>
+</ul>
+</section>
+<section id="niveau-3-automatisation" class="level2">
+<h2 class="anchored" data-anchor-id="niveau-3-automatisation">11.3 Niveau 3 — Automatisation</h2>
+<p><strong>À introduire progressivement</strong></p>
+<ul>
+<li>Analyse automatique du repository.</li>
+<li>Revue de code.</li>
+<li>Génération de tests.</li>
+<li>Contrôle des dépendances.</li>
+<li>Vérification de la documentation.</li>
+<li>Intégration dans les processus CI (Continuous Integration)/CD (Continuous Deployment).</li>
+</ul>
+</section>
+<section id="exemple-dapplication-à-une-plateforme-statistique" class="level2">
+<h2 class="anchored" data-anchor-id="exemple-dapplication-à-une-plateforme-statistique">11.4 Exemple d’application à une plateforme statistique</h2>
+<p>Dans le cas d’une plateforme telle que LABB, il serait pertinent de mettre en place un système dans lequel l’IA connaît :</p>
+<ol type="1">
+<li>Le modèle de données et les variables (p.&nbsp;ex. `proc contents`).</li>
+<li>L’architecture de stockage Parquet/S3.</li>
+<li>Les modalités d’accès aux données via Arrow et DuckDB.</li>
+<li>Les conventions des fonctions R.</li>
+<li>Les interfaces publiques des composants.</li>
+<li>Les exigences de compatibilité Windows/Linux.</li>
+</ol>
+<p>De cette manière, l’IA n’a pas besoin de réinventer les solutions à chaque conversation et peut se concentrer sur les problèmes réels.</p>
+</section>
+</section>
+<section id="étude-de-cas-migration-dun-processus-sas-vers-r-avec-lassistance-de-lia" class="level1">
+<h1>12 Étude de cas : migration d’un processus SAS vers R avec l’assistance de l’IA”</h1>
+<section id="objectif-et-contexte" class="level2">
+<h2 class="anchored" data-anchor-id="objectif-et-contexte">Objectif et contexte</h2>
+<p>Prenons un cas concret : un processus LABB existant, développé en SAS, qui doit être migré vers R.</p>
+<p>Le code SAS est déjà écrit et opérationnel. Les fichiers d’entrée et de sortie sont connus. L’objectif n’est donc pas de concevoir un nouveau processus, mais de reproduire fidèlement le comportement du processus SAS dans R, tout en améliorant éventuellement sa structure technique.</p>
+<p>L’intelligence artificielle intervient comme assistant tout au long de la migration : analyse, compréhension, traduction, tests, comparaison des résultats et documentation.</p>
+<section id="situation-initiale" class="level3">
+<h3 class="anchored" data-anchor-id="situation-initiale">Situation initiale</h3>
+<p>Imaginons un processus <code>P123</code> composé de trois programmes SAS.</p>
+<pre class="text"><code>Processus P123 – Construction des événements de formation
+
+Input
+  ├── education_raw.sas7bdat
+  ├── person_reference.sas7bdat
+  └── education_formats.sas7bcat
+
+Programmes SAS
+  ├── P123_01_import.sas
+  ├── P123_02_transform.sas
+  └── P123_03_output.sas
+
+Output
+  ├── education_events.sas7bdat
+  └── education_statistics.sas7bdat</code></pre>
+<p>Les spécifications sont déjà connues :</p>
+<ul>
+<li>Les sources d’entrée sont identifiées.</li>
+<li>Les variables et leurs formats sont connus.</li>
+<li>Les règles de transformation sont implémentées dans SAS.</li>
+<li>Les fichiers de sortie sont définis.</li>
+<li>Le programme SAS constitue la référence fonctionnelle (<em>reference implementation</em>).</li>
+</ul>
+<p><strong>Principe essentiel :</strong> la migration doit préserver les résultats du processus SAS. L’IA ne doit pas réinterpréter librement les règles métier.</p>
+</section>
+</section>
+<section id="organisation-du-projet-de-migration" class="level2">
+<h2 class="anchored" data-anchor-id="organisation-du-projet-de-migration">Organisation du projet de migration</h2>
+<p>Je recommande de créer une structure spécifique à chaque processus migré.</p>
+<pre class="text"><code>P123_migration/
+│
+├── README.md
+├── AI_CONTEXT.md
+│
+├── sas/
+│   ├── P123_01_import.sas
+│   ├── P123_02_transform.sas
+│   └── P123_03_output.sas
+│
+├── input/
+│   ├── metadata/
+│   └── samples/
+│
+├── output_reference/
+│   └── metadata/
+│
+├── R/
+│   ├── 01_import.R
+│   ├── 02_transform.R
+│   └── 03_output.R
+│
+├── tests/
+│   ├── test_import.R
+│   ├── test_transform.R
+│   ├── test_output.R
+│   └── test_comparison.R
+│
+├── docs/
+│   ├── process_description.md
+│   ├── input_specification.md
+│   ├── output_specification.md
+│   ├── sas_analysis.md
+│   └── migration_log.md
+│
+└── documentation/
+    └── migration_report.qmd</code></pre>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Fichier</th>
+<th>Contenu</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>README.md</code></td>
+<td>Présentation et instructions du processus</td>
+</tr>
+<tr class="even">
+<td><code>AI_CONTEXT.md</code></td>
+<td>Contexte à fournir à l’IA</td>
+</tr>
+<tr class="odd">
+<td><code>process_description.md</code></td>
+<td>Description fonctionnelle du processus</td>
+</tr>
+<tr class="even">
+<td><code>input_specification.md</code></td>
+<td>Structure et caractéristiques des inputs</td>
+</tr>
+<tr class="odd">
+<td><code>output_specification.md</code></td>
+<td>Structure attendue des outputs</td>
+</tr>
+<tr class="even">
+<td><code>sas_analysis.md</code></td>
+<td>Analyse des programmes SAS</td>
+</tr>
+<tr class="odd">
+<td><code>migration_log.md</code></td>
+<td>Historique des travaux et problèmes de migration</td>
+</tr>
+<tr class="even">
+<td><code>migration_report.qmd</code></td>
+<td>Rapport final de migration</td>
+</tr>
+</tbody>
+</table>
+<p>Les programmes SAS sont conservés sans modification dans le repository. Ils constituent la référence pour les comparaisons.</p>
+</section>
+<section id="phase-1-analyse-du-processus-sas" class="level2">
+<h2 class="anchored" data-anchor-id="phase-1-analyse-du-processus-sas">Phase 1 – Analyse du processus SAS</h2>
+<p>Avant de demander à l’IA de traduire le code, il faut lui faire comprendre le processus.</p>
+<section id="fournir-les-programmes-sas" class="level3">
+<h3 class="anchored" data-anchor-id="fournir-les-programmes-sas">Fournir les programmes SAS</h3>
+<p>Les éléments à fournir à l’IA sont :</p>
+<ul>
+<li>Les programmes SAS.</li>
+<li>Les éventuelles macros utilisées.</li>
+<li>Les formats SAS.</li>
+<li>Les fichiers de configuration nécessaires.</li>
+</ul>
+<p>L’IA doit analyser les programmes et identifier :</p>
+<ol type="1">
+<li>Les tables d’entrée.</li>
+<li>Les tables intermédiaires.</li>
+<li>Les tables de sortie.</li>
+<li>Les variables utilisées.</li>
+<li>Les transformations effectuées.</li>
+<li>Les conditions de filtrage.</li>
+<li>Les jointures.</li>
+<li>Les tris et déduplications.</li>
+<li>Les agrégations.</li>
+<li>Les dépendances entre programmes.</li>
+</ol>
+</section>
+<section id="construire-un-inventaire-du-processus" class="level3">
+<h3 class="anchored" data-anchor-id="construire-un-inventaire-du-processus">Construire un inventaire du processus</h3>
+<p>L’IA peut produire une table de synthèse :</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Programme</th>
+<th>Input</th>
+<th>Traitement</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>01_import</code></td>
+<td>education_raw</td>
+<td>Importation, sélection</td>
+<td>education_work</td>
+</tr>
+<tr class="even">
+<td><code>02_transform</code></td>
+<td>education_work, person_reference</td>
+<td>Jointures, recodages</td>
+<td>education_clean</td>
+</tr>
+<tr class="odd">
+<td><code>03_output</code></td>
+<td>education_clean</td>
+<td>Agrégations, sélection</td>
+<td>education_events, education_statistics</td>
+</tr>
+</tbody>
+</table>
+<p>Cet inventaire est ensuite validé par le développeur.</p>
+</section>
+<section id="identifier-les-points-sensibles" class="level3">
+<h3 class="anchored" data-anchor-id="identifier-les-points-sensibles">Identifier les points sensibles</h3>
+<p>Il faut particulièrement rechercher les différences potentielles entre SAS et R :</p>
+<ul>
+<li>Valeurs manquantes (<code>.</code> dans SAS versus <code>NA</code> dans R).</li>
+<li>Types numériques et caractères.</li>
+<li>Longueur des variables caractères.</li>
+<li>Formats et informats SAS.</li>
+<li>Tri et ordre des observations.</li>
+<li>Gestion des doublons.</li>
+<li>Jointures SAS et R.</li>
+<li>Précision numérique.</li>
+<li>Variables date et datetime.</li>
+<li>Macros et variables globales.</li>
+<li>Formats utilisateurs SAS.</li>
+</ul>
+<p><strong>Livrable :</strong> <code>docs/sas_analysis.md</code>.</p>
+</section>
+</section>
+<section id="phase-2-spécification-des-inputs-et-outputs" class="level2">
+<h2 class="anchored" data-anchor-id="phase-2-spécification-des-inputs-et-outputs">Phase 2 – Spécification des inputs et outputs</h2>
+<p>Puisque les fichiers sont déjà connus, il faut les documenter avant la migration.</p>
+<section id="inputs" class="level3">
+<h3 class="anchored" data-anchor-id="inputs">Inputs</h3>
+<p>Pour chaque fichier d’entrée, on établit une spécification équivalente à un <code>PROC CONTENTS</code>.</p>
+<p>Exemple :</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Variable</th>
+<th>Type SAS</th>
+<th style="text-align: right;">Longueur</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>vn</code></td>
+<td>Char</td>
+<td style="text-align: right;">12</td>
+<td>Identifiant individuel</td>
+</tr>
+<tr class="even">
+<td><code>edu_year</code></td>
+<td>Num</td>
+<td style="text-align: right;">8</td>
+<td>Année de formation</td>
+</tr>
+<tr class="odd">
+<td><code>edu_type</code></td>
+<td>Num</td>
+<td style="text-align: right;">8</td>
+<td>Type de formation</td>
+</tr>
+<tr class="even">
+<td><code>edu_code</code></td>
+<td>Char</td>
+<td style="text-align: right;">5</td>
+<td>Code de formation</td>
+</tr>
+</tbody>
+</table>
+<p>On documente également :</p>
+<ul>
+<li>Le nombre d’observations.</li>
+<li>Le nombre de variables.</li>
+<li>Les clés.</li>
+<li>Les variables obligatoires.</li>
+<li>Les éventuelles contraintes d’unicité.</li>
+</ul>
+</section>
+<section id="outputs" class="level3">
+<h3 class="anchored" data-anchor-id="outputs">Outputs</h3>
+<p>On fait exactement la même chose pour les fichiers de sortie.</p>
+<p>Il faut également documenter les règles attendues.</p>
+<p>Exemple :</p>
+<pre class="text"><code>Output: education_events
+
+Expected structure:
+- One record per education event
+- vn: individual identifier
+- edu_year: education year
+- edu_type: harmonised education type
+
+Constraints:
+- vn must not be missing
+- edu_year must be between 1900 and reference year
+- No duplicate records on (vn, edu_year, edu_type)</code></pre>
+<p>Les spécifications des outputs sont particulièrement importantes : elles permettent de vérifier si la version R reproduit bien la version SAS.</p>
+<p><strong>Livrables :</strong> <code>input_specification.md</code> et <code>output_specification.md</code>.</p>
+</section>
+</section>
+<section id="phase-3-migration-du-code-sas-vers-r" class="level2">
+<h2 class="anchored" data-anchor-id="phase-3-migration-du-code-sas-vers-r">Phase 3 – Migration du code SAS vers R</h2>
+<p>La migration doit se faire programme par programme, et non en demandant à l’IA de traduire l’ensemble du processus en une seule fois.</p>
+<section id="exemple-de-traduction" class="level3">
+<h3 class="anchored" data-anchor-id="exemple-de-traduction">Exemple de traduction</h3>
+<p>Code SAS existant :</p>
+<pre class="sas"><code>proc sort data=education_raw
+          out=education_sorted;
+    by vn edu_year;
+run;
+
+data education_clean;
+    set education_sorted;
+
+    if edu_year &gt;= 2000;
+    if edu_type ne .;
+run;</code></pre>
+<p>Traduction possible en R avec <code>data.table</code> :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>education_clean <span class="ot">&lt;-</span> education_raw[</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>  edu_year <span class="sc">&gt;=</span> <span class="dv">2000</span> <span class="sc">&amp;</span> <span class="sc">!</span><span class="fu">is.na</span>(edu_type)</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>][<span class="fu">order</span>(vn, edu_year)]</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<p>L’IA doit expliquer les équivalences utilisées, mais aussi signaler les éventuelles différences sémantiques.</p>
+</section>
+<section id="méthode-de-travail" class="level3">
+<h3 class="anchored" data-anchor-id="méthode-de-travail">Méthode de travail</h3>
+<p>Pour chaque programme :</p>
+<ol type="1">
+<li>L’IA analyse le programme SAS.</li>
+<li>Elle décrit les transformations réalisées.</li>
+<li>Elle propose une traduction R.</li>
+<li>Elle explique les différences SAS/R.</li>
+<li>Le développeur valide le code.</li>
+<li>On exécute le programme R.</li>
+<li>On compare les résultats avec SAS.</li>
+</ol>
+<p>Il est important de conserver une correspondance claire entre les programmes SAS et R.</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>SAS</th>
+<th>R</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>P123_01_import.sas</code></td>
+<td><code>01_import.R</code></td>
+</tr>
+<tr class="even">
+<td><code>P123_02_transform.sas</code></td>
+<td><code>02_transform.R</code></td>
+</tr>
+<tr class="odd">
+<td><code>P123_03_output.sas</code></td>
+<td><code>03_output.R</code></td>
+</tr>
+</tbody>
+</table>
+</section>
+</section>
+<section id="phase-4-tests-et-validation-des-résultats" class="level2">
+<h2 class="anchored" data-anchor-id="phase-4-tests-et-validation-des-résultats">Phase 4 – Tests et validation des résultats</h2>
+<p>C’est probablement la phase la plus importante de la migration.</p>
+<p>Le code R peut être syntaxiquement correct et produire des résultats plausibles, tout en étant fonctionnellement différent du code SAS.</p>
+<p>Il faut donc comparer les deux implémentations.</p>
+<section id="comparaison-structurelle" class="level3">
+<h3 class="anchored" data-anchor-id="comparaison-structurelle">Comparaison structurelle</h3>
+<p>Pour chaque output :</p>
+<ul>
+<li>Nombre de variables.</li>
+<li>Noms des variables.</li>
+<li>Types.</li>
+<li>Ordre des variables.</li>
+<li>Labels et formats, si pertinents.</li>
+</ul>
+</section>
+<section id="comparaison-des-observations" class="level3">
+<h3 class="anchored" data-anchor-id="comparaison-des-observations">Comparaison des observations</h3>
+<p>On compare :</p>
+<ul>
+<li>Nombre de lignes.</li>
+<li>Valeurs manquantes.</li>
+<li>Valeurs distinctes.</li>
+<li>Doublons.</li>
+<li>Valeurs minimales et maximales.</li>
+<li>Distribution des variables importantes.</li>
+</ul>
+</section>
+<section id="comparaison-exacte-des-données" class="level3">
+<h3 class="anchored" data-anchor-id="comparaison-exacte-des-données">Comparaison exacte des données</h3>
+<p>Si les deux sorties doivent être identiques, on peut comparer les observations après harmonisation des types et de l’ordre des colonnes.</p>
+<p>Exemple simplifié :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(data.table)</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>compare_outputs <span class="ot">&lt;-</span> <span class="cf">function</span>(sas, r) {</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">stopifnot</span>(</span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>    <span class="fu">identical</span>(<span class="fu">names</span>(sas), <span class="fu">names</span>(r))</span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>  sas <span class="ot">&lt;-</span> <span class="fu">as.data.table</span>(sas)</span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a>  r   <span class="ot">&lt;-</span> <span class="fu">as.data.table</span>(r)</span>
+<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">setorderv</span>(sas, <span class="fu">names</span>(sas))</span>
+<span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">setorderv</span>(r, <span class="fu">names</span>(r))</span>
+<span id="cb12-14"><a href="#cb12-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-15"><a href="#cb12-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">identical</span>(sas, r)</span>
+<span id="cb12-16"><a href="#cb12-16" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Cet exemple doit être adapté à un véritable processus, notamment pour gérer les différences de représentation numérique, les dates, les valeurs manquantes et les types SAS/R.</p>
+</section>
+<section id="tests-automatisés" class="level3">
+<h3 class="anchored" data-anchor-id="tests-automatisés">Tests automatisés</h3>
+<p>On peut utiliser <code>testthat</code> :</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="fu">test_that</span>(<span class="st">"education output matches SAS reference"</span>, {</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">expect_equal</span>(</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>    <span class="fu">nrow</span>(education_r),</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>    <span class="fu">nrow</span>(education_sas)</span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">expect_setequal</span>(</span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>    education_r<span class="sc">$</span>vn,</span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>    education_sas<span class="sc">$</span>vn</span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a>})</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<p>La comparaison doit idéalement porter sur les fichiers complets et pas uniquement sur quelques indicateurs.</p>
+</section>
+</section>
+<section id="phase-5-utilisation-de-lia-pour-corriger-les-différences" class="level2">
+<h2 class="anchored" data-anchor-id="phase-5-utilisation-de-lia-pour-corriger-les-différences">Phase 5 – Utilisation de l’IA pour corriger les différences</h2>
+<p>Lorsque les comparaisons détectent des divergences, l’IA devient particulièrement utile.</p>
+<p>Exemple de prompt :</p>
+<blockquote class="blockquote">
+<p>Nous migrons le processus P123 de SAS vers R.</p>
+<p>Le code SAS constitue la référence fonctionnelle.</p>
+<p>La comparaison entre les outputs SAS et R révèle les différences suivantes :</p>
+<ul>
+<li>Nombre de lignes SAS : 125 430</li>
+<li>Nombre de lignes R : 125 612</li>
+<li>Nombre d’identifiants distincts identique</li>
+<li>182 observations supplémentaires dans R</li>
+</ul>
+<p>Analyse les programmes SAS et R concernés.</p>
+<p>Objectifs :</p>
+<ol type="1">
+<li>Identifier les causes possibles de cette différence.</li>
+<li>Examiner en particulier les jointures, les doublons et les conditions de filtrage.</li>
+<li>Proposer une correction minimale du code R.</li>
+<li>Ne pas modifier les règles métier sans justification.</li>
+<li>Proposer un test automatisé permettant d’éviter la réapparition du problème.</li>
+</ol>
+<p>Ne propose pas de correction avant d’avoir identifié la cause probable.</p>
+</blockquote>
+<p>Il faut ensuite vérifier la proposition de l’IA et relancer les tests.</p>
+</section>
+<section id="phase-6-documentation-et-clôture-de-la-migration" class="level2">
+<h2 class="anchored" data-anchor-id="phase-6-documentation-et-clôture-de-la-migration">Phase 6 – Documentation et clôture de la migration</h2>
+<p>Lorsque le processus est validé, on documente :</p>
+<ul>
+<li>Les programmes SAS d’origine.</li>
+<li>Les programmes R correspondants.</li>
+<li>Les différences techniques.</li>
+<li>Les éventuelles adaptations nécessaires.</li>
+<li>Les résultats des tests.</li>
+<li>Les divergences connues et acceptées.</li>
+<li>Les dépendances R.</li>
+<li>Les instructions d’exécution.</li>
+</ul>
+<p>Le rapport final peut être produit avec Quarto :</p>
+<p><code>documentation/migration_report.qmd</code></p>
+<p>Il peut contenir un tableau de validation :</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Élément</th>
+<th>Résultat</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Structure des outputs</td>
+<td>Conforme</td>
+</tr>
+<tr class="even">
+<td>Nombre d’observations</td>
+<td>Conforme</td>
+</tr>
+<tr class="odd">
+<td>Valeurs des variables</td>
+<td>Conforme</td>
+</tr>
+<tr class="even">
+<td>Tests automatisés</td>
+<td>Réussis</td>
+</tr>
+<tr class="odd">
+<td>Performance</td>
+<td>Documentée</td>
+</tr>
+<tr class="even">
+<td>Validation fonctionnelle</td>
+<td>Acceptée</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="rôle-de-lia-à-chaque-étape" class="level2">
+<h2 class="anchored" data-anchor-id="rôle-de-lia-à-chaque-étape">Rôle de l’IA à chaque étape</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Phase</th>
+<th>Travail de l’IA</th>
+<th>Validation humaine</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Analyse SAS</td>
+<td>Comprendre le code et les dépendances</td>
+<td>Vérifier l’interprétation</td>
+</tr>
+<tr class="even">
+<td>Spécification</td>
+<td>Extraire les structures et contraintes</td>
+<td>Valider les spécifications</td>
+</tr>
+<tr class="odd">
+<td>Migration</td>
+<td>Traduire SAS en R</td>
+<td>Vérifier la traduction</td>
+</tr>
+<tr class="even">
+<td>Tests</td>
+<td>Proposer les tests et analyser les écarts</td>
+<td>Valider les résultats</td>
+</tr>
+<tr class="odd">
+<td>Correction</td>
+<td>Identifier les causes des divergences</td>
+<td>Accepter les corrections</td>
+</tr>
+<tr class="even">
+<td>Documentation</td>
+<td>Générer la documentation technique</td>
+<td>Vérifier et approuver</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="workflow-global" class="level2">
+<h2 class="anchored" data-anchor-id="workflow-global">Workflow global</h2>
+<pre class="text"><code>1. Code SAS existant
+   ├── Programmes
+   ├── Macros
+   └── Formats
+          |
+          v
+2. Analyse et spécifications
+   ├── Inputs
+   ├── Outputs
+   ├── Règles métier
+   └── Dépendances
+          |
+          v
+3. Migration SAS -&gt; R
+   └── Traduction programme par programme
+          |
+          v
+4. Exécution SAS et R
+   └── Production des outputs de référence et migrés
+          |
+          v
+5. Comparaison et validation
+   ├── Structure
+   ├── Observations
+   ├── Valeurs
+   └── Règles métier
+          |
+          v
+6. Documentation et livraison
+   ├── Tests
+   ├── Rapport Quarto
+   └── Code R validé</code></pre>
+</section>
+<section id="intégration-dans-un-processus-cicd" class="level2">
+<h2 class="anchored" data-anchor-id="intégration-dans-un-processus-cicd">Intégration dans un processus CI/CD</h2>
+<p>Une fois la migration terminée, chaque modification du code R peut déclencher automatiquement :</p>
+<ol type="1">
+<li>Les contrôles de syntaxe.</li>
+<li>Les tests <code>testthat</code>.</li>
+<li>Les contrôles de conformité des outputs.</li>
+<li>La construction de la documentation.</li>
+<li>La génération d’un rapport de tests.</li>
+</ol>
+<p>Attention : les données administratives réelles et les environnements SAS ne sont pas nécessairement accessibles dans un pipeline Bitbucket. Il faudra alors prévoir des jeux de données de test anonymisés ou synthétiques et séparer les tests automatisés des validations sur les données de production.</p>
+</section>
+<section id="migration-fonctionnelle-et-refactoring-deux-étapes-distinctes" class="level2">
+<h2 class="anchored" data-anchor-id="migration-fonctionnelle-et-refactoring-deux-étapes-distinctes">Migration fonctionnelle et refactoring : deux étapes distinctes</h2>
+<p>Je distinguerais explicitement deux objectifs.</p>
+<section id="étape-a-migration-fonctionnelle" class="level3">
+<h3 class="anchored" data-anchor-id="étape-a-migration-fonctionnelle">Étape A – Migration fonctionnelle</h3>
+<p>Reproduire le comportement SAS dans R, avec les mêmes inputs, outputs et règles métier.</p>
+</section>
+<section id="étape-b-amélioration-technique" class="level3">
+<h3 class="anchored" data-anchor-id="étape-b-amélioration-technique">Étape B – Amélioration technique</h3>
+<p>Une fois la migration validée, améliorer éventuellement :</p>
+<ul>
+<li>L’organisation du code.</li>
+<li>Les performances.</li>
+<li>La gestion de la mémoire.</li>
+<li>L’utilisation de <code>data.table</code>, Arrow et DuckDB.</li>
+<li>La modularité et les tests.</li>
+</ul>
+<p>Je déconseille de faire simultanément une migration et une refonte profonde de l’architecture. Si les résultats divergent, il devient beaucoup plus difficile d’identifier l’origine du problème.</p>
+</section>
+</section>
+<section id="recommandation-méthodologique" class="level2">
+<h2 class="anchored" data-anchor-id="recommandation-méthodologique">Recommandation méthodologique</h2>
+<p>Pour LABB, je ferais de chaque processus SAS à migrer une unité de migration autonome, avec :</p>
+<ul>
+<li>Son code SAS original.</li>
+<li>Ses spécifications d’entrée et de sortie.</li>
+<li>Son analyse fonctionnelle.</li>
+<li>Son code R.</li>
+<li>Ses tests de comparaison.</li>
+<li>Son rapport de validation.</li>
+</ul>
+<p>Cela permet de migrer progressivement les processus, de conserver la traçabilité et de réutiliser les mêmes méthodes sur l’ensemble du portefeuille SAS.</p>
+<p><strong>Principe directeur :</strong> l’IA accélère l’analyse et la traduction, mais la conformité fonctionnelle est démontrée par des tests comparatifs entre SAS et R.</p>
+</section>
+</section>
+<section id="les-dix-règles-fondamentales" class="level1">
+<h1>13. Les dix règles fondamentales</h1>
+<ol type="1">
+<li><strong>Ne pas commencer par le code :</strong> commencer par définir le problème.</li>
+<li><strong>Documenter l’architecture :</strong> l’IA doit connaître le projet.</li>
+<li><strong>Travailler par composants :</strong> éviter les modifications trop étendues.</li>
+<li><strong>Séparer conception et implémentation :</strong> décider d’abord, programmer ensuite.</li>
+<li><strong>Demander des explications techniques :</strong> ne pas accepter des solutions non justifiées.</li>
+<li><strong>Vérifier les API :</strong> particulièrement lorsqu’on utilise des packages spécifiques.</li>
+<li><strong>Automatiser les tests :</strong> le code généré doit pouvoir être vérifié.</li>
+<li><strong>Utiliser Git :</strong> chaque modification doit être contrôlable et réversible.</li>
+<li><strong>Conserver le contrôle des décisions :</strong> l’IA propose, le développeur décide.</li>
+<li><strong>Mettre à jour le contexte :</strong> la documentation et le code doivent rester synchronisés.</li>
+</ol>
+</section>
+<section id="conclusion" class="level1">
+<h1>Conclusion</h1>
+<p>La différence entre utiliser l’IA occasionnellement et l’intégrer efficacement dans le développement logiciel est avant tout organisationnelle.</p>
+<p>Le véritable gain de productivité apparaît lorsqu’on passe de :</p>
+<p><em>« Écris cette fonction R. »</em></p>
+<p>à :</p>
+<p><em>« Voici le projet, son architecture, ses contraintes et le problème à résoudre. Analyse les différentes alternatives, propose une solution, implémente-la et vérifie qu’elle respecte les exigences. »</em></p>
+<p><strong>La recommandation principale consiste à construire un environnement de développement dans lequel l’IA peut comprendre le repository, consulter la documentation, modifier les fichiers, exécuter les tests et proposer des modifications Git, tout en maintenant le contrôle humain sur les décisions et l’intégration.</strong></p>
+</section>
+
+</main>
+<!-- /main column -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copié");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copié");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

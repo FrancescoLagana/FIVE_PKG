@@ -1,0 +1,1246 @@
+---
+title: "Guide pratique : utilisationde l'intelligence artificielle dans les projets de programmation"
+subtitle: "Méthodologie, outils et bonnes pratiques pour le développement logiciel assisté par l'IA"
+lang: fr
+date: last-modified
+format:
+  html:
+    css: styles.css
+    toc: true
+    toc-depth: 3
+    number-sections: false
+    code-fold: false
+  docx:
+    toc: true
+    number-sections: true
+editor:
+  markdown:
+    wrap: 115
+---
+
+# Introduction
+
+L'objectif ne devrait pas être simplement d'utiliser l'intelligence artificielle pour écrire du code plus
+rapidement. Le véritable avantage consiste à l'utiliser pour **mieux concevoir les logiciels, réduire les erreurs,
+accélérer le développement et améliorer la maintenance à long terme**.
+
+Le principe fondamental est le suivant :
+
+**L'IA doit devenir un collaborateur technique intégré au cycle de développement, et non un simple générateur de
+code auquel on délègue indistinctement les décisions.**
+
+# 1. Choisir les bons outils
+
+Toutes les solutions d'intelligence artificielle ne sont pas également adaptées aux différentes activités de
+développement.
+
+## 1.1 ChatGPT
+
+Idéal pour :
+
+- La conception de l'architecture logicielle.
+- Le raisonnement technique.
+- Le débogage de problèmes complexes.
+- La revue de code.
+- La documentation.
+- L'analyse comparative de différentes solutions techniques.
+
+**Rôle :** consultant technique et développeur.
+
+Site officiel : <https://chatgpt.com/>
+
+## 1.2 Claude
+
+Particulièrement intéressant pour :
+
+- L'analyse de dépôts de code (repositories).
+- L'analyse de modifications portant sur plusieurs fichiers.
+- Le raisonnement sur des architectures complexes.
+- Le développement et la documentation de logiciels.
+
+**Rôle :** analyse et développement logiciel.
+
+Site officiel : <https://claude.ai/>
+
+## 1.3 GitHub Copilot
+
+Utile pour :
+
+- La complétion automatique du code.
+- La génération de fonctions.
+- L'assistance directement intégrée dans l'environnement de développement (IDE).
+
+**Rôle :** assistant à l'écriture du code.
+
+Site officiel : <https://github.com/features/copilot>
+
+## 1.5 Combinaison recommandée
+
+Il n'est pas nécessaire d'utiliser tous ces outils. Une combinaison raisonnable comprend :
+
+- Un assistant IA principal pour la conception, le raisonnement et le débogage.
+- Un assistant intégré à l'IDE pour les tâches répétitives.
+- Git pour contrôler toutes les modifications.
+
+# 2. Organiser le projet pour que l'IA puisse le comprendre
+
+C'est probablement l'un des aspects les plus importants.
+
+Une IA travaille beaucoup plus efficacement lorsqu'elle connaît le contexte du projet, ses conventions et les
+décisions architecturales déjà prises.
+
+Il ne faut donc pas recommencer à expliquer l'ensemble du projet à chaque nouvelle conversation.
+
+## 2.1 Créer une documentation technique centrale
+
+Une structure de ce type peut être utilisée :
+
+``` text
+my_project/
+│
+├── README.md
+│
+├── AI_CONTEXT.md
+│
+├── docs/
+│   ├── architecture.md
+│   ├── data_model.md
+│   ├── development.md
+│   └── decisions/
+│       ├── 001-data-storage.md
+│       └── 002-database-engine.md
+│
+├── R/
+│   ├── functions/
+│   └── classes/
+│
+├── tests/
+│
+├── data/
+│
+├── inst/
+│
+├── scripts/
+│
+└── DESCRIPTION
+```
+
+Il n'est pas nécessaire de créer tous ces fichiers immédiatement. La structure doit être adaptée au projet.
+
+Les principaux documents ont des fonctions différentes :
+
+| Document          | Contenu                                |
+|-------------------|----------------------------------------|
+| `README.md`       | Objectifs, installation et utilisation |
+| `AI_CONTEXT.md`   | Contexte opérationnel destiné à l'IA   |
+| `architecture.md` | Architecture du logiciel               |
+| `data_model.md`   | Structure et relations des données     |
+| `development.md`  | Conventions de développement           |
+| `decisions/`      | Décisions techniques et motivations    |
+
+## 2.2 Le fichier AI_CONTEXT.md
+
+Ce fichier est particulièrement utile.
+
+Il doit contenir les informations que l'IA devrait connaître avant d'intervenir sur le code.
+
+Exemple :
+
+``` markdown
+# Project context
+
+## Objective
+Development of an R platform for statistical
+data processing and longitudinal analysis.
+
+## Technology stack
+- R
+- data.table
+- Arrow
+- DuckDB
+- DBI
+- Quarto
+- Git
+
+## Architecture
+- Data stored in Parquet.
+- S3 used for persistent storage.
+- Arrow used for dataset access.
+- DuckDB used for SQL transformations.
+- data.table used for in-memory operations.
+
+## Development principles
+- Prefer modular functions.
+- Avoid unnecessary dependencies.
+- Avoid loading large datasets into RAM.
+- Keep SQL operations inside DuckDB.
+- Support both local and remote datasets.
+
+## Coding conventions
+- Explicit namespaces when appropriate.
+- Clear function interfaces.
+- Input validation.
+- Meaningful error messages.
+- Unit tests for core functions.
+
+## Constraints
+- Compatibility with Windows and Linux.
+- Limited memory consumption.
+- Reproducibility.
+```
+
+Ce document permet de réduire les réponses génériques et les propositions incompatibles avec le projet.
+
+## 2.3 Maintenir le contexte à jour
+
+L'IA peut proposer des modifications architecturales, mais celles-ci ne doivent pas automatiquement devenir des
+éléments du projet.
+
+Le processus correct est le suivant :
+
+1.  Discuter d'une modification.
+2.  Évaluer ses avantages et ses inconvénients.
+3.  Décider si elle doit être adoptée.
+4.  Mettre à jour la documentation.
+5.  Implémenter la modification.
+
+La documentation doit décrire le logiciel effectivement existant, et non celui que l'IA imagine.
+
+# 3. Utiliser l'IA aux différentes étapes du développement
+
+Un projet logiciel traverse plusieurs étapes. L'IA devrait être utilisée différemment à chacune d'entre elles.
+
+## 3.1 Analyse des exigences
+
+Avant de demander à l'IA d'écrire du code, il faut définir le problème.
+
+Exemple de demande :
+
+> Je développe une fonction R pour effectuer des tabulations sur des jeux de données volumineux.
+>
+> Le jeu de données peut être représenté par :
+>
+> - data.table
+> - Arrow Dataset
+> - DuckDB relation
+>
+> Objectif : obtenir une fonction de tabulation qui retourne toujours un data.table, indépendamment de la source.
+>
+> Avant de proposer du code :
+>
+> 1.  Analyse le problème.
+> 2.  Identifie les difficultés techniques.
+> 3.  Compare les architectures possibles.
+> 4.  Mets en évidence les problèmes de performance.
+> 5.  Propose une interface commune.
+>
+> Ne rédige pas encore le code.
+
+**Pourquoi cette approche fonctionne-t-elle ?**
+
+Elle sépare la conception de l'implémentation. Elle évite que l'IA se précipite dans la génération de code sans
+avoir compris les implications techniques.
+
+## 3.2 Conception de l'architecture
+
+L'IA est particulièrement utile pour comparer différentes alternatives :
+
+- data.table contre dplyr.
+- DuckDB contre le traitement en mémoire.
+- Parquet contre CSV.
+- Fonctions indépendantes contre classes S3.
+- Traitement local contre traitement sur S3.
+
+Une bonne demande devrait explicitement solliciter :
+
+- Les avantages.
+- Les inconvénients.
+- La complexité.
+- L'impact sur les performances.
+- La maintenabilité.
+- La compatibilité avec l'architecture existante.
+
+Il ne faut pas simplement demander quelle solution est la meilleure, mais dans quelles conditions une solution est
+préférable à une autre.
+
+## 3.3 Implémentation du code
+
+Une fois l'architecture définie, on peut déléguer à l'IA l'écriture des différents composants.
+
+La règle est la suivante : **une modification circonscrite à la fois**.
+
+Exemple :
+
+> Implémente la fonction `build_reference_file()` conformément à l'architecture convenue.
+>
+> Exigences :
+>
+> - Prendre en charge data.table, Arrow Dataset et DuckDB relation.
+> - Éviter de matérialiser l'ensemble du jeu de données en mémoire.
+> - Valider les variables obligatoires.
+> - Gérer correctement les erreurs.
+> - Retourner un objet de classe `labb_reference_file`.
+>
+> Avant de modifier le code :
+>
+> 1.  Analyse les fonctions déjà existantes.
+> 2.  Identifie celles qui peuvent être réutilisées.
+> 3.  Identifie les éventuelles incompatibilités.
+>
+> Ne modifie pas d'autres fonctions sans justification explicite.
+>
+> Fournis le code complet et les tests correspondants.
+
+## 3.4 Débogage
+
+Le débogage est l'un des usages les plus productifs de l'IA, mais il faut lui fournir suffisamment d'informations.
+
+Une demande efficace comprend :
+
+1.  Le code concerné.
+2.  Le message d'erreur complet.
+3.  Le résultat attendu.
+4.  Le résultat effectivement obtenu.
+5.  L'environnement d'exécution.
+
+Exemple :
+
+> Analyse cette erreur R.
+>
+> Contexte :
+>
+> La fonction utilise DBI et DuckDB pour créer une table temporaire.
+>
+> Code :
+>
+> \[insérer le code\]
+>
+> Erreur :
+>
+> \[insérer le message complet\]
+>
+> Résultat attendu :
+>
+> La table devrait être créée correctement.
+>
+> Analyse le problème sans réécrire toute la fonction.
+>
+> Je souhaite connaître :
+>
+> 1.  La cause réelle de l'erreur.
+> 2.  Le point précis où elle se produit.
+> 3.  La correction minimale.
+> 4.  Les éventuels problèmes secondaires.
+
+Un conseil important : ne pas demander immédiatement à l'IA de réécrire tout le code. Elle risque d'introduire des
+modifications inutiles et de rendre plus difficile l'identification du problème initial.
+
+# 4. Travailler avec les repositories Git et l'IA
+
+L'intégration avec Git est fondamentale pour éviter de perdre le contrôle du projet.
+
+## 4.1 Git doit rester la source de vérité
+
+Le flux de travail devrait être le suivant :
+
+1.  Repository principal sur Bitbucket ou GitHub.
+2.  Création d'une branche dédiée à une fonctionnalité ou à une correction.
+3.  Modifications proposées par l'IA.
+4.  Révision des modifications par le développeur.
+5.  Validation et exécution des tests.
+6.  Merge uniquement après validation.
+
+## 4.2 Ne pas laisser l'IA modifier indistinctement le repository
+
+Lorsque l'IA intervient sur plusieurs fichiers, il faut contrôler les modifications :
+
+``` bash
+git status
+git diff --stat
+git diff
+```
+
+Après avoir vérifié les modifications :
+
+``` bash
+git add .
+git commit -m "Implement reference file validation"
+```
+
+Il est préférable d'utiliser `git add` en indiquant explicitement les fichiers concernés (donc pas de `git add .`
+
+## 4.3 Une activité par branche
+
+Par exemple :
+
+``` text
+main
+│
+├── feature/reference-file
+├── feature/tabulation
+├── feature/duckdb-backend
+├── fix/arrow-compatibility
+└── docs/architecture
+```
+
+Cette organisation permet d'isoler le travail de l'IA et de revenir facilement à une version antérieure.
+
+# 5. Tests : le point sur lequel il ne faut pas faire confiance aveuglément à l'IA
+
+L'une des principales faiblesses de l'IA est sa capacité à produire du code apparemment correct, mais
+sémantiquement erroné.
+
+Le code peut être syntaxiquement valide, fonctionner sur un petit exemple et échouer sur les données réelles.
+
+Pour cette raison, les tests doivent faire partie intégrante du développement.
+
+## 5.1 Toujours demander des tests unitaires
+
+Dans le cas de R, utiliser `testthat`.
+
+Exemple :
+
+``` r
+test_that("tabulation returns data.table", {
+
+  result <- tabulate_reference(data)
+
+  expect_s3_class(result, "data.table")
+
+})
+```
+
+## 5.2 Tester les cas limites
+
+Pour chaque fonction, demander à l'IA d'identifier et de tester :
+
+- Un jeu de données vide.
+- Des valeurs manquantes.
+- Des doublons.
+- Des types de variables inattendus.
+- Des clés non uniques.
+- Des variables absentes.
+- Des jeux de données volumineux.
+- Des différences entre Windows et Linux.
+
+## 5.3 Tester la cohérence entre les backends
+
+Cet aspect est particulièrement important lorsqu'une fonction doit travailler avec plusieurs technologies.
+
+Par exemple :
+
+| Test                     | data.table | Arrow | DuckDB |
+|--------------------------|:----------:|:-----:|:------:|
+| Nombre d'enregistrements |     ✓      |   ✓   |   ✓    |
+| Valeurs manquantes       |     ✓      |   ✓   |   ✓    |
+| Agrégations              |     ✓      |   ✓   |   ✓    |
+| Tri                      |     ✓      |   ✓   |   ✓    |
+| Doublons                 |     ✓      |   ✓   |   ✓    |
+
+Le résultat devrait être sémantiquement équivalent, indépendamment du backend utilisé.
+
+L'IA peut générer les tests, mais il est nécessaire de vérifier que ceux-ci contrôlent effectivement le
+comportement attendu.
+
+# 6. Éviter les erreurs les plus fréquentes dans l'utilisation de l'IA
+
+Cette section est particulièrement importante.
+
+| Erreur | Approche correcte |
+|---------------------------------------------------------|---------------------------------------------------------|
+| Demander d'écrire un programme entier sans spécifications | Définir d'abord les exigences et l'architecture |
+| Accepter du code sans le vérifier | Exécuter les tests et contrôler les résultats |
+| Fournir trop peu de contexte | Maintenir une documentation technique à jour |
+| Faire réécrire des fonctions entières pour de petites erreurs | Demander des corrections ciblées |
+| Accepter automatiquement de nouvelles dépendances | Évaluer les coûts et les bénéfices |
+| Confondre une réponse assurée avec une réponse correcte | Demander des justifications et des vérifications |
+| Ouvrir trop de conversations indépendantes | Organiser les conversations par activité |
+| Laisser l'IA décider de l'architecture | Conserver la responsabilité des décisions de conception |
+
+## 6.1 Attention aux hallucinations techniques
+
+Les IA peuvent inventer :
+
+- Des fonctions R qui n'existent pas.
+- Des arguments non pris en charge.
+- Des comportements inexistants de DuckDB ou autre librairie.
+- Des méthodes de classes qui ne sont pas implémentées.
+- Des fonctionnalités de packages appartenant à des versions différentes.
+
+Pour cette raison, lorsqu'on travaille avec des bibliothèques techniques, il est utile de demander explicitement :
+
+> Vérifie que les fonctions et les arguments utilisés existent dans la version indiquée du package. N'invente pas
+> d'API. Si tu n'es pas certain, indique-le explicitement.
+
+Pour les opérations importantes, consulter la documentation officielle.
+
+## 6.2 Ne pas déléguer à l'IA la validation de ses propres réponses
+
+Une erreur fréquente consiste à demander :
+
+« Vérifie si le code que tu viens d'écrire est correct. »
+
+Il est préférable de séparer les rôles :
+
+1.  Une IA implémente la solution.
+2.  L'IA, éventuellement dans une nouvelle conversation, effectue une revue critique.
+3.  Les tests automatiques vérifient le comportement.
+4.  Le développeur contrôle les décisions et les résultats.
+
+Une revue indépendante est plus utile qu'une simple autocertification.
+
+# 7. Organiser les conversations avec l'IA
+
+Les conversations longues deviennent progressivement moins efficaces.
+
+Il n'est pas nécessaire de conserver une seule conversation pour l'ensemble du projet.
+
+Il est préférable de les organiser par sujet.
+
+| Conversation  | Contenu                             |
+|---------------|-------------------------------------|
+| Architecture  | Architecture générale               |
+| Data model    | Structures et relations des données |
+| DuckDB        | SQL, DBI et performances            |
+| Arrow         | Dataset, Parquet et S3              |
+| Functions     | Implémentation des fonctions        |
+| Testing       | Tests unitaires et d'intégration    |
+| Debugging     | Problèmes spécifiques               |
+| Documentation | Documentation technique             |
+
+## 7.1 Quand ouvrir une nouvelle conversation ?
+
+- Lorsque le sujet change.
+- Lorsque la conversation est devenue très longue.
+- Lorsque l'on aborde un problème indépendant.
+- Lorsque l'on souhaite une évaluation critique sans être influencé par les solutions précédemment proposées.
+
+Lorsqu'on ouvre une nouvelle conversation, il faut fournir le document `AI_CONTEXT.md` ainsi que les documents
+techniques pertinents.
+
+Il n'est pas nécessaire de transférer tout l'historique.
+
+# 8. Utiliser l'IA pour des activités plus avancées
+
+L'IA ne devrait pas se limiter à la génération de fonctions.
+
+Certaines activités peuvent produire une valeur ajoutée considérable.
+
+## 8.1 Code review
+
+Demander une revue systématique du code :
+
+> Effectue une revue de code du code suivant.
+>
+> Évalue séparément :
+>
+> 1.  La correction logique.
+> 2.  La gestion des erreurs.
+> 3.  Les performances.
+> 4.  La consommation de mémoire.
+> 5.  La maintenabilité.
+> 6.  La compatibilité avec les versions des packages.
+> 7.  La cohérence avec l'architecture du projet.
+>
+> Ne modifie pas le code.
+>
+> Pour chaque problème identifié :
+>
+> - Indique sa gravité.
+> - Montre le passage concerné.
+> - Explique ses conséquences.
+> - Propose une correction.
+>
+> Ne présente pas des problèmes hypothétiques comme s'il s'agissait d'erreurs avérées.
+
+## 8.2 Refactoring
+
+L'IA peut être particulièrement utile pour :
+
+- Éliminer les duplications.
+- Séparer les responsabilités.
+- Simplifier les fonctions trop longues.
+- Améliorer les interfaces.
+- Uniformiser les conventions.
+
+Il est toutefois important de demander explicitement de préserver le comportement existant.
+
+## 8.3 Performance engineering
+
+Dans le cas de traitements statistiques de grande dimension, l'IA peut aider à :
+
+- Identifier les matérialisations inutiles.
+- Réduire les transferts entre la RAM et la base de données.
+- Améliorer les requêtes SQL.
+- Analyser les plans d'exécution.
+- Comparer différentes stratégies d'agrégation.
+- Concevoir des benchmarks.
+
+Exemple :
+
+> Analyse les performances de ce pipeline R / DuckDB.
+>
+> Contexte :
+>
+> - Jeu de données Parquet de grande dimension.
+> - Traitement avec DuckDB.
+> - Mémoire RAM limitée.
+> - Résultat final attendu sous forme de data.table.
+>
+> Identifie :
+>
+> 1.  Les opérations qui provoquent des matérialisations.
+> 2.  Les transferts de données inutiles.
+> 3.  Les éventuels goulets d'étranglement.
+> 4.  Les optimisations SQL possibles.
+> 5.  Les alternatives architecturales.
+>
+> Distingue les optimisations théoriques de celles qui peuvent être vérifiées au moyen de benchmarks.
+>
+> Ne modifie pas le code avant d'avoir expliqué les problèmes.
+
+## 8.4 Documentation automatique
+
+On peut demander à l'IA de générer :
+
+- La documentation des fonctions.
+- Des exemples d'utilisation.
+- Des fichiers README.
+- Des vignettes.
+- Des diagrammes d'architecture.
+- Des changelogs.
+- De la documentation Quarto.
+
+La documentation doit toujours être vérifiée par rapport au code réel.
+
+# 9. Mettre en place une méthode de travail concrète
+
+Je propose d'utiliser un protocole en six étapes pour chaque nouvelle fonctionnalité.
+
+## Protocole de développement
+
+### Étape 1 — Définir le problème
+
+Décrire l'objectif, les entrées, les sorties et les contraintes.
+
+### Étape 2 — Demander une proposition technique
+
+Évaluer l'architecture et les différentes alternatives sans générer immédiatement du code.
+
+### Étape 3 — Approuver la solution
+
+Décider ce qui doit être implémenté et ce qui doit être exclu.
+
+### Étape 4 — Générer le code
+
+Réaliser une modification circonscrite.
+
+### Étape 5 — Vérifier
+
+Exécuter les tests, les benchmarks et la revue de code.
+
+### Étape 6 — Intégrer
+
+Mettre à jour la documentation et le repository Git.
+
+Ce protocole peut être appliqué aussi bien à une petite fonction qu'à une modification architecturale importante.
+
+# 10. Sécurité : un aspect fondamental dans les projets professionnels
+
+Lorsqu'on travaille avec des données administratives ou dans des environnements d'entreprise, il faut définir des
+règles précises.
+
+Ne pas transmettre indistinctement aux IA :
+
+- Des données personnelles.
+- Des données administratives individuelles.
+- Des identifiants S3.
+- Des mots de passe.
+- Des tokens Git.
+- Des clés SSH privées.
+- Des connexions à des bases de données.
+- Des informations confidentielles sur l'infrastructure de l'entreprise.
+
+Pour les projets professionnels, il faut vérifier les politiques de l'organisation et utiliser exclusivement des
+environnements d'IA autorisés.
+
+Il est possible d'obtenir d'excellents résultats en travaillant avec :
+
+- Des jeux de données simulés.
+- Des schémas de tables.
+- Des noms de variables non sensibles.
+- Du code sans identifiants.
+- Des exemples synthétiques reproduisant le problème réel.
+
+# 11. Stratégie d'utilisation de l'IA pour les projets R
+
+Pour les projets R, il est utile de distinguer trois niveaux d'utilisation.
+
+## 11.1 Niveau 1 — Conception et conseil technique
+
+**Priorité élevée**
+
+- Architecture des packages R.
+- Organisation des fonctions.
+- Choix entre Arrow, DuckDB et data.table.
+- Migration SAS vers R.
+- Stratégies de traitement et de stockage.
+- Décisions techniques documentées.
+
+## 11.2 Niveau 2 — Développement assisté
+
+**Priorité élevée**
+
+- Implémentation de fonctions.
+- Débogage.
+- Tests automatiques.
+- Refactoring.
+- Documentation roxygen2 et Quarto.
+
+## 11.3 Niveau 3 — Automatisation
+
+**À introduire progressivement**
+
+- Analyse automatique du repository.
+- Revue de code.
+- Génération de tests.
+- Contrôle des dépendances.
+- Vérification de la documentation.
+- Intégration dans les processus CI (Continuous Integration)/CD (Continuous Deployment).
+
+## 11.4 Exemple d'application à une plateforme statistique
+
+Dans le cas d'une plateforme telle que LABB, il serait pertinent de mettre en place un système dans lequel l'IA
+connaît :
+
+1.  Le modèle de données et les variables (p. ex. \`proc contents\`).
+2.  L'architecture de stockage Parquet/S3.
+3.  Les modalités d'accès aux données via Arrow et DuckDB.
+4.  Les conventions des fonctions R.
+5.  Les interfaces publiques des composants.
+6.  Les exigences de compatibilité Windows/Linux.
+
+De cette manière, l'IA n'a pas besoin de réinventer les solutions à chaque conversation et peut se concentrer sur
+les problèmes réels.
+
+# 12 Étude de cas : migration d'un processus SAS vers R avec l'assistance de l'IA"
+
+
+## Objectif et contexte
+
+Prenons un cas concret : un processus LABB existant, développé en SAS, qui doit être migré vers R.
+
+Le code SAS est déjà écrit et opérationnel. Les fichiers d'entrée et de sortie sont connus. L'objectif n'est donc pas de concevoir un nouveau processus, mais de reproduire fidèlement le comportement du processus SAS dans R, tout en améliorant éventuellement sa structure technique.
+
+L'intelligence artificielle intervient comme assistant tout au long de la migration : analyse, compréhension, traduction, tests, comparaison des résultats et documentation.
+
+### Situation initiale
+
+Imaginons un processus `P123` composé de trois programmes SAS.
+
+```text
+Processus P123 – Construction des événements de formation
+
+Input
+  ├── education_raw.sas7bdat
+  ├── person_reference.sas7bdat
+  └── education_formats.sas7bcat
+
+Programmes SAS
+  ├── P123_01_import.sas
+  ├── P123_02_transform.sas
+  └── P123_03_output.sas
+
+Output
+  ├── education_events.sas7bdat
+  └── education_statistics.sas7bdat
+```
+
+Les spécifications sont déjà connues :
+
+- Les sources d'entrée sont identifiées.
+- Les variables et leurs formats sont connus.
+- Les règles de transformation sont implémentées dans SAS.
+- Les fichiers de sortie sont définis.
+- Le programme SAS constitue la référence fonctionnelle (*reference implementation*).
+
+**Principe essentiel :** la migration doit préserver les résultats du processus SAS. L'IA ne doit pas réinterpréter librement les règles métier.
+
+## Organisation du projet de migration
+
+Je recommande de créer une structure spécifique à chaque processus migré.
+
+```text
+P123_migration/
+│
+├── README.md
+├── AI_CONTEXT.md
+│
+├── sas/
+│   ├── P123_01_import.sas
+│   ├── P123_02_transform.sas
+│   └── P123_03_output.sas
+│
+├── input/
+│   ├── metadata/
+│   └── samples/
+│
+├── output_reference/
+│   └── metadata/
+│
+├── R/
+│   ├── 01_import.R
+│   ├── 02_transform.R
+│   └── 03_output.R
+│
+├── tests/
+│   ├── test_import.R
+│   ├── test_transform.R
+│   ├── test_output.R
+│   └── test_comparison.R
+│
+├── docs/
+│   ├── process_description.md
+│   ├── input_specification.md
+│   ├── output_specification.md
+│   ├── sas_analysis.md
+│   └── migration_log.md
+│
+└── documentation/
+    └── migration_report.qmd
+```
+
+| Fichier | Contenu |
+|---|---|
+| `README.md` | Présentation et instructions du processus |
+| `AI_CONTEXT.md` | Contexte à fournir à l'IA |
+| `process_description.md` | Description fonctionnelle du processus |
+| `input_specification.md` | Structure et caractéristiques des inputs |
+| `output_specification.md` | Structure attendue des outputs |
+| `sas_analysis.md` | Analyse des programmes SAS |
+| `migration_log.md` | Historique des travaux et problèmes de migration |
+| `migration_report.qmd` | Rapport final de migration |
+
+Les programmes SAS sont conservés sans modification dans le repository. Ils constituent la référence pour les comparaisons.
+
+## Phase 1 – Analyse du processus SAS
+
+Avant de demander à l'IA de traduire le code, il faut lui faire comprendre le processus.
+
+### Fournir les programmes SAS
+
+Les éléments à fournir à l'IA sont :
+
+- Les programmes SAS.
+- Les éventuelles macros utilisées.
+- Les formats SAS.
+- Les fichiers de configuration nécessaires.
+
+L'IA doit analyser les programmes et identifier :
+
+1. Les tables d'entrée.
+2. Les tables intermédiaires.
+3. Les tables de sortie.
+4. Les variables utilisées.
+5. Les transformations effectuées.
+6. Les conditions de filtrage.
+7. Les jointures.
+8. Les tris et déduplications.
+9. Les agrégations.
+10. Les dépendances entre programmes.
+
+### Construire un inventaire du processus
+
+L'IA peut produire une table de synthèse :
+
+| Programme | Input | Traitement | Output |
+|---|---|---|---|
+| `01_import` | education_raw | Importation, sélection | education_work |
+| `02_transform` | education_work, person_reference | Jointures, recodages | education_clean |
+| `03_output` | education_clean | Agrégations, sélection | education_events, education_statistics |
+
+Cet inventaire est ensuite validé par le développeur.
+
+### Identifier les points sensibles
+
+Il faut particulièrement rechercher les différences potentielles entre SAS et R :
+
+- Valeurs manquantes (`.` dans SAS versus `NA` dans R).
+- Types numériques et caractères.
+- Longueur des variables caractères.
+- Formats et informats SAS.
+- Tri et ordre des observations.
+- Gestion des doublons.
+- Jointures SAS et R.
+- Précision numérique.
+- Variables date et datetime.
+- Macros et variables globales.
+- Formats utilisateurs SAS.
+
+**Livrable :** `docs/sas_analysis.md`.
+
+## Phase 2 – Spécification des inputs et outputs
+
+Puisque les fichiers sont déjà connus, il faut les documenter avant la migration.
+
+### Inputs
+
+Pour chaque fichier d'entrée, on établit une spécification équivalente à un `PROC CONTENTS`.
+
+Exemple :
+
+| Variable | Type SAS | Longueur | Description |
+|---|---|---:|---|
+| `vn` | Char | 12 | Identifiant individuel |
+| `edu_year` | Num | 8 | Année de formation |
+| `edu_type` | Num | 8 | Type de formation |
+| `edu_code` | Char | 5 | Code de formation |
+
+On documente également :
+
+- Le nombre d'observations.
+- Le nombre de variables.
+- Les clés.
+- Les variables obligatoires.
+- Les éventuelles contraintes d'unicité.
+
+### Outputs
+
+On fait exactement la même chose pour les fichiers de sortie.
+
+Il faut également documenter les règles attendues.
+
+Exemple :
+
+```text
+Output: education_events
+
+Expected structure:
+- One record per education event
+- vn: individual identifier
+- edu_year: education year
+- edu_type: harmonised education type
+
+Constraints:
+- vn must not be missing
+- edu_year must be between 1900 and reference year
+- No duplicate records on (vn, edu_year, edu_type)
+```
+
+Les spécifications des outputs sont particulièrement importantes : elles permettent de vérifier si la version R reproduit bien la version SAS.
+
+**Livrables :** `input_specification.md` et `output_specification.md`.
+
+## Phase 3 – Migration du code SAS vers R
+
+La migration doit se faire programme par programme, et non en demandant à l'IA de traduire l'ensemble du processus en une seule fois.
+
+### Exemple de traduction
+
+Code SAS existant :
+
+```sas
+proc sort data=education_raw
+          out=education_sorted;
+    by vn edu_year;
+run;
+
+data education_clean;
+    set education_sorted;
+
+    if edu_year >= 2000;
+    if edu_type ne .;
+run;
+```
+
+Traduction possible en R avec `data.table` :
+
+```r
+education_clean <- education_raw[
+  edu_year >= 2000 & !is.na(edu_type)
+][order(vn, edu_year)]
+```
+
+L'IA doit expliquer les équivalences utilisées, mais aussi signaler les éventuelles différences sémantiques.
+
+### Méthode de travail
+
+Pour chaque programme :
+
+1. L'IA analyse le programme SAS.
+2. Elle décrit les transformations réalisées.
+3. Elle propose une traduction R.
+4. Elle explique les différences SAS/R.
+5. Le développeur valide le code.
+6. On exécute le programme R.
+7. On compare les résultats avec SAS.
+
+Il est important de conserver une correspondance claire entre les programmes SAS et R.
+
+| SAS | R |
+|---|---|
+| `P123_01_import.sas` | `01_import.R` |
+| `P123_02_transform.sas` | `02_transform.R` |
+| `P123_03_output.sas` | `03_output.R` |
+
+## Phase 4 – Tests et validation des résultats
+
+C'est probablement la phase la plus importante de la migration.
+
+Le code R peut être syntaxiquement correct et produire des résultats plausibles, tout en étant fonctionnellement différent du code SAS.
+
+Il faut donc comparer les deux implémentations.
+
+### Comparaison structurelle
+
+Pour chaque output :
+
+- Nombre de variables.
+- Noms des variables.
+- Types.
+- Ordre des variables.
+- Labels et formats, si pertinents.
+
+### Comparaison des observations
+
+On compare :
+
+- Nombre de lignes.
+- Valeurs manquantes.
+- Valeurs distinctes.
+- Doublons.
+- Valeurs minimales et maximales.
+- Distribution des variables importantes.
+
+### Comparaison exacte des données
+
+Si les deux sorties doivent être identiques, on peut comparer les observations après harmonisation des types et de l'ordre des colonnes.
+
+Exemple simplifié :
+
+```r
+library(data.table)
+
+compare_outputs <- function(sas, r) {
+
+  stopifnot(
+    identical(names(sas), names(r))
+  )
+
+  sas <- as.data.table(sas)
+  r   <- as.data.table(r)
+
+  setorderv(sas, names(sas))
+  setorderv(r, names(r))
+
+  identical(sas, r)
+}
+```
+
+Cet exemple doit être adapté à un véritable processus, notamment pour gérer les différences de représentation numérique, les dates, les valeurs manquantes et les types SAS/R.
+
+### Tests automatisés
+
+On peut utiliser `testthat` :
+
+```r
+test_that("education output matches SAS reference", {
+
+  expect_equal(
+    nrow(education_r),
+    nrow(education_sas)
+  )
+
+  expect_setequal(
+    education_r$vn,
+    education_sas$vn
+  )
+})
+```
+
+La comparaison doit idéalement porter sur les fichiers complets et pas uniquement sur quelques indicateurs.
+
+## Phase 5 – Utilisation de l'IA pour corriger les différences
+
+Lorsque les comparaisons détectent des divergences, l'IA devient particulièrement utile.
+
+Exemple de prompt :
+
+> Nous migrons le processus P123 de SAS vers R.
+>
+> Le code SAS constitue la référence fonctionnelle.
+>
+> La comparaison entre les outputs SAS et R révèle les différences suivantes :
+>
+> - Nombre de lignes SAS : 125 430
+> - Nombre de lignes R : 125 612
+> - Nombre d'identifiants distincts identique
+> - 182 observations supplémentaires dans R
+>
+> Analyse les programmes SAS et R concernés.
+>
+> Objectifs :
+>
+> 1. Identifier les causes possibles de cette différence.
+> 2. Examiner en particulier les jointures, les doublons et les conditions de filtrage.
+> 3. Proposer une correction minimale du code R.
+> 4. Ne pas modifier les règles métier sans justification.
+> 5. Proposer un test automatisé permettant d'éviter la réapparition du problème.
+>
+> Ne propose pas de correction avant d'avoir identifié la cause probable.
+
+Il faut ensuite vérifier la proposition de l'IA et relancer les tests.
+
+## Phase 6 – Documentation et clôture de la migration
+
+Lorsque le processus est validé, on documente :
+
+- Les programmes SAS d'origine.
+- Les programmes R correspondants.
+- Les différences techniques.
+- Les éventuelles adaptations nécessaires.
+- Les résultats des tests.
+- Les divergences connues et acceptées.
+- Les dépendances R.
+- Les instructions d'exécution.
+
+Le rapport final peut être produit avec Quarto :
+
+`documentation/migration_report.qmd`
+
+Il peut contenir un tableau de validation :
+
+| Élément | Résultat |
+|---|---|
+| Structure des outputs | Conforme |
+| Nombre d'observations | Conforme |
+| Valeurs des variables | Conforme |
+| Tests automatisés | Réussis |
+| Performance | Documentée |
+| Validation fonctionnelle | Acceptée |
+
+## Rôle de l'IA à chaque étape
+
+| Phase | Travail de l'IA | Validation humaine |
+|---|---|---|
+| Analyse SAS | Comprendre le code et les dépendances | Vérifier l'interprétation |
+| Spécification | Extraire les structures et contraintes | Valider les spécifications |
+| Migration | Traduire SAS en R | Vérifier la traduction |
+| Tests | Proposer les tests et analyser les écarts | Valider les résultats |
+| Correction | Identifier les causes des divergences | Accepter les corrections |
+| Documentation | Générer la documentation technique | Vérifier et approuver |
+
+## Workflow global
+
+```text
+1. Code SAS existant
+   ├── Programmes
+   ├── Macros
+   └── Formats
+          |
+          v
+2. Analyse et spécifications
+   ├── Inputs
+   ├── Outputs
+   ├── Règles métier
+   └── Dépendances
+          |
+          v
+3. Migration SAS -> R
+   └── Traduction programme par programme
+          |
+          v
+4. Exécution SAS et R
+   └── Production des outputs de référence et migrés
+          |
+          v
+5. Comparaison et validation
+   ├── Structure
+   ├── Observations
+   ├── Valeurs
+   └── Règles métier
+          |
+          v
+6. Documentation et livraison
+   ├── Tests
+   ├── Rapport Quarto
+   └── Code R validé
+```
+
+## Intégration dans un processus CI/CD
+
+Une fois la migration terminée, chaque modification du code R peut déclencher automatiquement :
+
+1. Les contrôles de syntaxe.
+2. Les tests `testthat`.
+3. Les contrôles de conformité des outputs.
+4. La construction de la documentation.
+5. La génération d'un rapport de tests.
+
+Attention : les données administratives réelles et les environnements SAS ne sont pas nécessairement accessibles dans un pipeline Bitbucket. Il faudra alors prévoir des jeux de données de test anonymisés ou synthétiques et séparer les tests automatisés des validations sur les données de production.
+
+## Migration fonctionnelle et refactoring : deux étapes distinctes
+
+Je distinguerais explicitement deux objectifs.
+
+### Étape A – Migration fonctionnelle
+
+Reproduire le comportement SAS dans R, avec les mêmes inputs, outputs et règles métier.
+
+### Étape B – Amélioration technique
+
+Une fois la migration validée, améliorer éventuellement :
+
+- L'organisation du code.
+- Les performances.
+- La gestion de la mémoire.
+- L'utilisation de `data.table`, Arrow et DuckDB.
+- La modularité et les tests.
+
+Je déconseille de faire simultanément une migration et une refonte profonde de l'architecture. Si les résultats divergent, il devient beaucoup plus difficile d'identifier l'origine du problème.
+
+## Recommandation méthodologique
+
+Pour LABB, je ferais de chaque processus SAS à migrer une unité de migration autonome, avec :
+
+- Son code SAS original.
+- Ses spécifications d'entrée et de sortie.
+- Son analyse fonctionnelle.
+- Son code R.
+- Ses tests de comparaison.
+- Son rapport de validation.
+
+Cela permet de migrer progressivement les processus, de conserver la traçabilité et de réutiliser les mêmes méthodes sur l'ensemble du portefeuille SAS.
+
+**Principe directeur :** l'IA accélère l'analyse et la traduction, mais la conformité fonctionnelle est démontrée par des tests comparatifs entre SAS et R.
+
+# 13. Les dix règles fondamentales
+
+1.  **Ne pas commencer par le code :** commencer par définir le problème.
+2.  **Documenter l'architecture :** l'IA doit connaître le projet.
+3.  **Travailler par composants :** éviter les modifications trop étendues.
+4.  **Séparer conception et implémentation :** décider d'abord, programmer ensuite.
+5.  **Demander des explications techniques :** ne pas accepter des solutions non justifiées.
+6.  **Vérifier les API :** particulièrement lorsqu'on utilise des packages spécifiques.
+7.  **Automatiser les tests :** le code généré doit pouvoir être vérifié.
+8.  **Utiliser Git :** chaque modification doit être contrôlable et réversible.
+9.  **Conserver le contrôle des décisions :** l'IA propose, le développeur décide.
+10. **Mettre à jour le contexte :** la documentation et le code doivent rester synchronisés.
+
+# Conclusion
+
+La différence entre utiliser l'IA occasionnellement et l'intégrer efficacement dans le développement logiciel est
+avant tout organisationnelle.
+
+Le véritable gain de productivité apparaît lorsqu'on passe de :
+
+*« Écris cette fonction R. »*
+
+à :
+
+*« Voici le projet, son architecture, ses contraintes et le problème à résoudre. Analyse les différentes
+alternatives, propose une solution, implémente-la et vérifie qu'elle respecte les exigences. »*
+
+**La recommandation principale consiste à construire un environnement de développement dans lequel l'IA peut
+comprendre le repository, consulter la documentation, modifier les fichiers, exécuter les tests et proposer des
+modifications Git, tout en maintenant le contrôle humain sur les décisions et l'intégration.**
